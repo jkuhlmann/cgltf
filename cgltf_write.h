@@ -1201,6 +1201,13 @@ static void cgltf_write_variant(cgltf_write_context* context, const cgltf_materi
 	cgltf_write_line(context, "}");
 }
 
+// GLB stores integers in little-endian order, regardless of the host.
+#define CGLTF_WRITE32LE(p, v) do { \
+		(p)[0] = (char)((v) & 0xff); \
+		(p)[1] = (char)(((v) >> 8) & 0xff); \
+		(p)[2] = (char)(((v) >> 16) & 0xff); \
+		(p)[3] = (char)(((v) >> 24) & 0xff); } while (0)
+
 static void cgltf_write_glb(FILE* file, const void* json_buf, const cgltf_size json_size, const void* bin_buf, const cgltf_size bin_size)
 {
 	char header[GlbHeaderSize];
@@ -1216,15 +1223,15 @@ static void cgltf_write_glb(FILE* file, const void* json_buf, const cgltf_size j
 	}
 
 	// Write a GLB header
-	memcpy(header, &GlbMagic, 4);
-	memcpy(header + 4, &GlbVersion, 4);
-	memcpy(header + 8, &total_size, 4);
+	CGLTF_WRITE32LE(header, GlbMagic);
+	CGLTF_WRITE32LE(header + 4, GlbVersion);
+	CGLTF_WRITE32LE(header + 8, (uint32_t)total_size);
 	fwrite(header, 1, GlbHeaderSize, file);
 
 	// Write a JSON chunk (header & data)
 	uint32_t json_chunk_size = (uint32_t)(json_size + json_padsize);
-	memcpy(chunk_header, &json_chunk_size, 4);
-	memcpy(chunk_header + 4, &GlbMagicJsonChunk, 4);
+	CGLTF_WRITE32LE(chunk_header, json_chunk_size);
+	CGLTF_WRITE32LE(chunk_header + 4, GlbMagicJsonChunk);
 	fwrite(chunk_header, 1, GlbChunkHeaderSize, file);
 
 	fwrite(json_buf, 1, json_size, file);
@@ -1233,8 +1240,8 @@ static void cgltf_write_glb(FILE* file, const void* json_buf, const cgltf_size j
 	if (bin_buf != NULL && bin_size > 0) {
 		// Write a binary chunk (header & data)
 		uint32_t bin_chunk_size = (uint32_t)(bin_size + bin_padsize);
-		memcpy(chunk_header, &bin_chunk_size, 4);
-		memcpy(chunk_header + 4, &GlbMagicBinChunk, 4);
+		CGLTF_WRITE32LE(chunk_header, bin_chunk_size);
+		CGLTF_WRITE32LE(chunk_header + 4, GlbMagicBinChunk);
 		fwrite(chunk_header, 1, GlbChunkHeaderSize, file);
 
 		fwrite(bin_buf, 1, bin_size, file);
