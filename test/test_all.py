@@ -73,5 +73,11 @@ if __name__ == "__main__":
         print("Error.")
         sys.exit(1)
 
+    result = os.system(get_executable_path("test_endian"))
+    if result != 0:
+        num_errors = num_errors + 1
+        print("Error.")
+        sys.exit(1)
+
     print("Tested files: " + str(num_tested))
     print("Errors: " + str(num_errors))

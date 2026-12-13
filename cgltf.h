@@ -993,6 +993,47 @@ static const uint32_t GlbMagicBinChunk = 0x004E4942;
 #define CGLTF_CONSTS
 #endif
 
+/*
+ * glTF and GLB store multi-byte values in little-endian order. Assembling them from bytes gives
+ * the right result on any host and has no alignment requirements; compilers emit a plain load.
+ */
+#define CGLTF_READ16LE(p) \
+	((uint16_t)(((const uint8_t*)(p))[0] | (((const uint8_t*)(p))[1] << 8)))
+
+#define CGLTF_READ32LE(p) \
+	((uint32_t)((const uint8_t*)(p))[0] | \
+	((uint32_t)((const uint8_t*)(p))[1] << 8) | \
+	((uint32_t)((const uint8_t*)(p))[2] << 16) | \
+	((uint32_t)((const uint8_t*)(p))[3] << 24))
+
+static float cgltf_read_float_le(const void* in)
+{
+	uint32_t bits = CGLTF_READ32LE(in);
+	float result;
+	memcpy(&result, &bits, sizeof(result));
+	return result;
+}
+
+/* Copies tightly packed little-endian components to an array in host byte order. */
+static void cgltf_copy_components(void* out, const uint8_t* in, cgltf_size count, cgltf_size component_size)
+{
+	const uint16_t one = 1;
+	if (component_size == 1 || *(const uint8_t*)&one == 1)
+	{
+		memcpy(out, in, count * component_size);
+		return;
+	}
+
+	uint8_t* dest = (uint8_t*)out;
+	for (cgltf_size i = 0; i < count; ++i, dest += component_size, in += component_size)
+	{
+		for (cgltf_size b = 0; b < component_size; ++b)
+		{
+			dest[b] = in[component_size - 1 - b];
+		}
+	}
+}
+
 #ifndef CGLTF_MALLOC
 #define CGLTF_MALLOC(size) malloc(size)
 #endif
@@ -1134,9 +1175,8 @@ cgltf_result cgltf_parse(const cgltf_options* options, const void* data, cgltf_s
 		fixed_options.memory.free_func = &cgltf_default_free;
 	}
 
-	uint32_t tmp;
 	// Magic
-	memcpy(&tmp, data, 4);
+	uint32_t tmp = CGLTF_READ32LE(data);
 	if (tmp != GlbMagic)
 	{
 		if (fixed_options.type == cgltf_file_type_invalid)
@@ -1164,15 +1204,14 @@ cgltf_result cgltf_parse(const cgltf_options* options, const void* data, cgltf_s
 
 	const uint8_t* ptr = (const uint8_t*)data;
 	// Version
-	memcpy(&tmp, ptr + 4, 4);
-	uint32_t version = tmp;
+	uint32_t version = CGLTF_READ32LE(ptr + 4);
 	if (version != GlbVersion)
 	{
 		return version < GlbVersion ? cgltf_result_legacy_gltf : cgltf_result_unknown_format;
 	}
 
 	// Total length
-	memcpy(&tmp, ptr + 8, 4);
+	tmp = CGLTF_READ32LE(ptr + 8);
 	if (tmp > size)
 	{
 		return cgltf_result_data_too_short;
@@ -1186,15 +1225,14 @@ cgltf_result cgltf_parse(const cgltf_options* options, const void* data, cgltf_s
 	}
 
 	// JSON chunk: length
-	uint32_t json_length;
-	memcpy(&json_length, json_chunk, 4);
+	uint32_t json_length = CGLTF_READ32LE(json_chunk);
 	if (json_length > size - GlbHeaderSize - GlbChunkHeaderSize)
 	{
 		return cgltf_result_data_too_short;
 	}
 
 	// JSON chunk: magic
-	memcpy(&tmp, json_chunk + 4, 4);
+	tmp = CGLTF_READ32LE(json_chunk + 4);
 	if (tmp != GlbMagicJsonChunk)
 	{
 		return cgltf_result_unknown_format;
@@ -1211,15 +1249,14 @@ cgltf_result cgltf_parse(const cgltf_options* options, const void* data, cgltf_s
 		const uint8_t* bin_chunk = json_chunk + json_length;
 
 		// Bin chunk: length
-		uint32_t bin_length;
-		memcpy(&bin_length, bin_chunk, 4);
+		uint32_t bin_length = CGLTF_READ32LE(bin_chunk);
 		if (bin_length > size - GlbHeaderSize - GlbChunkHeaderSize - json_length - GlbChunkHeaderSize)
 		{
 			return cgltf_result_data_too_short;
 		}
 
 		// Bin chunk: magic
-		memcpy(&tmp, bin_chunk + 4, 4);
+		tmp = CGLTF_READ32LE(bin_chunk + 4);
 		if (tmp != GlbMagicBinChunk)
 		{
 			return cgltf_result_unknown_format;
@@ -1552,7 +1589,7 @@ cgltf_result cgltf_load_buffers(const cgltf_options* options, cgltf_data* data, 
 
 static cgltf_size cgltf_calc_index_bound(cgltf_buffer_view* buffer_view, cgltf_size offset, cgltf_component_type component_type, cgltf_size count)
 {
-	char* data = (char*)buffer_view->buffer->data + offset + buffer_view->offset;
+	const uint8_t* data = (const uint8_t*)buffer_view->buffer->data + offset + buffer_view->offset;
 	cgltf_size bound = 0;
 
 	switch (component_type)
@@ -1560,7 +1597,7 @@ static cgltf_size cgltf_calc_index_bound(cgltf_buffer_view* buffer_view, cgltf_s
 	case cgltf_component_type_r_8u:
 		for (size_t i = 0; i < count; ++i)
 		{
-			cgltf_size v = ((unsigned char*)data)[i];
+			cgltf_size v = data[i];
 			bound = bound > v ? bound : v;
 		}
 		break;
@@ -1568,7 +1605,7 @@ static cgltf_size cgltf_calc_index_bound(cgltf_buffer_view* buffer_view, cgltf_s
 	case cgltf_component_type_r_16u:
 		for (size_t i = 0; i < count; ++i)
 		{
-			cgltf_size v = ((unsigned short*)data)[i];
+			cgltf_size v = CGLTF_READ16LE(data + i * 2);
 			bound = bound > v ? bound : v;
 		}
 		break;
@@ -1576,7 +1613,7 @@ static cgltf_size cgltf_calc_index_bound(cgltf_buffer_view* buffer_view, cgltf_s
 	case cgltf_component_type_r_32u:
 		for (size_t i = 0; i < count; ++i)
 		{
-			cgltf_size v = ((unsigned int*)data)[i];
+			cgltf_size v = CGLTF_READ32LE(data + i * 4);
 			bound = bound > v ? bound : v;
 		}
 		break;
@@ -2219,11 +2256,11 @@ static cgltf_ssize cgltf_component_read_integer(const void* in, cgltf_component_
 	switch (component_type)
 	{
 		case cgltf_component_type_r_16:
-			return *((const int16_t*) in);
+			return (int16_t)CGLTF_READ16LE(in);
 		case cgltf_component_type_r_16u:
-			return *((const uint16_t*) in);
+			return CGLTF_READ16LE(in);
 		case cgltf_component_type_r_32u:
-			return *((const uint32_t*) in);
+			return CGLTF_READ32LE(in);
 		case cgltf_component_type_r_8:
 			return *((const int8_t*) in);
 		case cgltf_component_type_r_8u:
@@ -2238,9 +2275,9 @@ static cgltf_size cgltf_component_read_index(const void* in, cgltf_component_typ
 	switch (component_type)
 	{
 		case cgltf_component_type_r_16u:
-			return *((const uint16_t*) in);
+			return CGLTF_READ16LE(in);
 		case cgltf_component_type_r_32u:
-			return *((const uint32_t*) in);
+			return CGLTF_READ32LE(in);
 		case cgltf_component_type_r_8u:
 			return *((const uint8_t*) in);
 		default:
@@ -2252,7 +2289,7 @@ static cgltf_float cgltf_component_read_float(const void* in, cgltf_component_ty
 {
 	if (component_type == cgltf_component_type_r_32f)
 	{
-		return *((const float*) in);
+		return cgltf_read_float_le(in);
 	}
 
 	if (normalized)
@@ -2261,9 +2298,9 @@ static cgltf_float cgltf_component_read_float(const void* in, cgltf_component_ty
 		{
 			// note: glTF spec doesn't currently define normalized conversions for 32-bit integers
 			case cgltf_component_type_r_16:
-				return *((const int16_t*) in) / (cgltf_float)32767;
+				return (int16_t)CGLTF_READ16LE(in) / (cgltf_float)32767;
 			case cgltf_component_type_r_16u:
-				return *((const uint16_t*) in) / (cgltf_float)65535;
+				return CGLTF_READ16LE(in) / (cgltf_float)65535;
 			case cgltf_component_type_r_8:
 				return *((const int8_t*) in) / (cgltf_float)127;
 			case cgltf_component_type_r_8u:
@@ -2440,7 +2477,7 @@ cgltf_size cgltf_accessor_unpack_floats(const cgltf_accessor* accessor, cgltf_fl
 
 		if (accessor->component_type == cgltf_component_type_r_32f && accessor->stride == floats_per_element * sizeof(cgltf_float))
 		{
-			memcpy(out, element, element_count * floats_per_element * sizeof(cgltf_float));
+			cgltf_copy_components(out, element, element_count * floats_per_element, sizeof(cgltf_float));
 		}
 		else
 		{
@@ -2499,13 +2536,13 @@ static cgltf_uint cgltf_component_read_uint(const void* in, cgltf_component_type
 			return *((const uint8_t*) in);
 
 		case cgltf_component_type_r_16:
-			return *((const int16_t*) in);
+			return (int16_t)CGLTF_READ16LE(in);
 
 		case cgltf_component_type_r_16u:
-			return *((const uint16_t*) in);
+			return CGLTF_READ16LE(in);
 
 		case cgltf_component_type_r_32u:
-			return *((const uint32_t*) in);
+			return CGLTF_READ32LE(in);
 
 		default:
 			return 0;
@@ -2709,7 +2746,7 @@ cgltf_size cgltf_accessor_unpack_indices(const cgltf_accessor* accessor, void* o
 
 	if (index_component_size == out_component_size && accessor->stride == out_component_size * numbers_per_element)
 	{
-		memcpy(out, element, index_count * index_component_size);
+		cgltf_copy_components(out, element, index_count, index_component_size);
 		return index_count;
 	}
 
