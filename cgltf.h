@@ -594,7 +594,7 @@ typedef struct cgltf_morph_target {
 
 typedef struct cgltf_draco_mesh_compression {
 	cgltf_buffer_view* buffer_view;
-	cgltf_attribute* attributes;
+	cgltf_attribute* attributes; /* data holds the Draco attribute ID as an offset from cgltf_data::accessors, not an accessor */
 	cgltf_size attributes_count;
 } cgltf_draco_mesh_compression;
 
@@ -6711,7 +6711,14 @@ static int cgltf_fixup_pointers(cgltf_data* data)
 				CGLTF_PTRFIXUP_REQ(data->meshes[i].primitives[j].draco_mesh_compression.buffer_view, data->buffer_views, data->buffer_views_count);
 				for (cgltf_size m = 0; m < data->meshes[i].primitives[j].draco_mesh_compression.attributes_count; ++m)
 				{
-					CGLTF_PTRFIXUP_REQ(data->meshes[i].primitives[j].draco_mesh_compression.attributes[m].data, data->accessors, data->accessors_count);
+					cgltf_attribute* attribute = &data->meshes[i].primitives[j].draco_mesh_compression.attributes[m];
+					cgltf_size id = (cgltf_size)attribute->data - 1;
+					if (!attribute->data || id > INT_MAX)
+					{
+						return CGLTF_ERROR_JSON;
+					}
+					/* Draco attribute IDs index the compressed data, not the accessor array; keep the ID as an offset from data->accessors. */
+					attribute->data = data->accessors + id;
 				}
 			}
 
