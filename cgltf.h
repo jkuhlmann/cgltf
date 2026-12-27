@@ -687,6 +687,163 @@ typedef struct cgltf_light {
 	cgltf_extras extras;
 } cgltf_light;
 
+typedef enum cgltf_shape_type {
+	cgltf_shape_type_plane,
+	cgltf_shape_type_sphere,
+	cgltf_shape_type_box,
+	cgltf_shape_type_cylinder,
+	cgltf_shape_type_capsule
+} cgltf_shape_type;
+
+typedef struct cgltf_shape_plane {
+	cgltf_bool double_sided;
+	cgltf_bool is_finite_x;
+	cgltf_float size_x;
+	cgltf_bool is_finite_y;
+	cgltf_float size_y;
+} cgltf_shape_plane;
+
+typedef struct cgltf_shape_sphere {
+	cgltf_float radius;
+} cgltf_shape_sphere;
+
+typedef struct cgltf_shape_box {
+	cgltf_float size[3];
+} cgltf_shape_box;
+
+typedef struct cgltf_shape_cylinder {
+	cgltf_float height;
+	cgltf_float radius_bottom;
+	cgltf_float radius_top;
+} cgltf_shape_cylinder;
+
+typedef struct cgltf_shape_capsule {
+	cgltf_float height;
+	cgltf_float radius_bottom;
+	cgltf_float radius_top;
+} cgltf_shape_capsule;
+
+typedef struct cgltf_shape {
+	cgltf_shape_type type;
+	union {
+		cgltf_shape_plane plane;
+		cgltf_shape_sphere sphere;
+		cgltf_shape_box box;
+		cgltf_shape_cylinder cylinder;
+		cgltf_shape_capsule capsule;
+	} shape;
+	cgltf_extras extras;
+	cgltf_size extensions_count;
+	cgltf_extension* extensions;
+} cgltf_shape;
+
+typedef struct cgltf_physics_joint_limit {
+	cgltf_float min;
+	cgltf_float max;
+	cgltf_float stiffness;
+	cgltf_float damping;
+	cgltf_int linear_axes[3];
+	cgltf_size linear_axes_count;
+	cgltf_int angular_axes[3];
+	cgltf_size angular_axes_count;
+} cgltf_physics_joint_limit;
+
+typedef enum cgltf_physics_joint_drive_type {
+	cgltf_physics_joint_drive_type_linear,
+	cgltf_physics_joint_drive_type_angular
+} cgltf_physics_joint_drive_type;
+
+typedef enum cgltf_physics_joint_drive_mode {
+	cgltf_physics_joint_drive_mode_force,
+	cgltf_physics_joint_drive_mode_acceleration
+} cgltf_physics_joint_drive_mode;
+
+typedef struct cgltf_physics_joint_drive {
+	cgltf_physics_joint_drive_type type;
+	cgltf_physics_joint_drive_mode mode;
+	cgltf_int axis[3];
+	cgltf_size axis_count;
+	cgltf_float max_force;
+	cgltf_float position_target;
+	cgltf_float velocity_target;
+	cgltf_float stiffness;
+	cgltf_float damping;
+} cgltf_physics_joint_drive;
+
+typedef struct cgltf_physics_joint {
+	cgltf_physics_joint_limit limits;
+	cgltf_size limits_count;
+	cgltf_physics_joint_drive drives;
+	cgltf_size drives_count;
+} cgltf_physics_joint;
+
+typedef struct cgltf_physics_collision_system {
+	char** collision_systems;
+	cgltf_size collision_systems_count;
+	char** collide_with_systems;
+	cgltf_size collide_with_systems_count;
+	char** not_collide_with_systems;
+	cgltf_size not_collide_with_systems_count;
+} cgltf_physics_collision_system;
+
+typedef enum cgltf_physics_material_combine_type {
+	cgltf_physics_material_combine_average,
+	cgltf_physics_material_combine_minimum,
+	cgltf_physics_material_combine_maximum,
+	cgltf_physics_material_combine_multiply
+} cgltf_physics_material_combine_type;
+
+typedef struct cgltf_physics_material {
+	cgltf_float static_friction;
+	cgltf_float dynamic_friction;
+	cgltf_float restitution;
+	cgltf_physics_material_combine_type friction_combine;
+	cgltf_physics_material_combine_type restitution_combine;
+} cgltf_physics_material;
+
+typedef struct cgltf_physics_node_motion {
+	cgltf_bool is_kinematic;
+	cgltf_float mass;
+	cgltf_float center_of_mass[3];
+	cgltf_float interia_diagonal[3];
+	cgltf_float interia_orientation[4];
+	cgltf_float linear_velocity[3];
+	cgltf_float angular_velocity[3];
+	cgltf_float gravity_factor;
+} cgltf_physics_node_motion;
+
+typedef struct cgltf_physics_node_geometry {
+	cgltf_bool convex_hull;
+	cgltf_shape* shape;
+	cgltf_mesh* mesh;
+} cgltf_physics_node_geometry;
+
+typedef struct cgltf_physics_node_joint {
+	cgltf_node* connected_node;
+	cgltf_physics_joint* joint;
+	cgltf_bool enable_collision;
+} cgltf_physics_node_joint;
+
+typedef struct cgltf_physics_node_collider {
+	cgltf_physics_node_geometry geometry;
+	cgltf_physics_material* physics_material;
+	cgltf_physics_collision_system* collision_filter;
+} cgltf_physics_node_collider;
+
+typedef struct cgltf_physics_node_trigger {
+	cgltf_physics_node_geometry geometry;
+	cgltf_node** nodes;
+	cgltf_size nodes_count;
+	cgltf_physics_collision_system* collision_filter;
+} cgltf_physics_node_trigger;
+
+typedef struct cgltf_physics_node {
+	cgltf_physics_node_motion motion;
+	cgltf_physics_node_collider collider;
+	cgltf_physics_node_joint joint;
+	cgltf_physics_node_trigger trigger;
+} cgltf_physics_node;
+
 struct cgltf_node {
 	char* name;
 	cgltf_node* parent;
@@ -709,6 +866,8 @@ struct cgltf_node {
 	cgltf_extras extras;
 	cgltf_bool has_mesh_gpu_instancing;
 	cgltf_mesh_gpu_instancing mesh_gpu_instancing;
+	cgltf_bool has_physics_node;
+	cgltf_physics_node node;
 	cgltf_size extensions_count;
 	cgltf_extension* extensions;
 };
@@ -767,6 +926,7 @@ typedef struct cgltf_asset {
 	cgltf_extension* extensions;
 } cgltf_asset;
 
+
 typedef struct cgltf_data
 {
 	cgltf_file_type file_type;
@@ -821,6 +981,18 @@ typedef struct cgltf_data
 
 	cgltf_material_variant* variants;
 	cgltf_size variants_count;
+
+	cgltf_shape* shapes;
+	cgltf_size shapes_count;
+
+	cgltf_physics_joint* physics_joints;
+	cgltf_size physics_joints_count;
+
+	cgltf_physics_material* physics_materials;
+	cgltf_size physics_materials_count;
+
+	cgltf_physics_collision_system* physics_collision_systems;
+	cgltf_size physics_collision_systems_count;
 
 	cgltf_extras extras;
 
