@@ -732,9 +732,6 @@ typedef struct cgltf_shape {
 		cgltf_shape_cylinder cylinder;
 		cgltf_shape_capsule capsule;
 	} shape;
-	cgltf_extras extras;
-	cgltf_size extensions_count;
-	cgltf_extension* extensions;
 } cgltf_shape;
 
 typedef struct cgltf_physics_joint_limit {
@@ -810,6 +807,7 @@ typedef struct cgltf_physics_node_motion {
 	cgltf_float linear_velocity[3];
 	cgltf_float angular_velocity[3];
 	cgltf_float gravity_factor;
+	cgltf_extras extras;
 } cgltf_physics_node_motion;
 
 typedef struct cgltf_physics_node_geometry {
@@ -842,6 +840,7 @@ typedef struct cgltf_physics_node {
 	cgltf_physics_node_collider collider;
 	cgltf_physics_node_joint joint;
 	cgltf_physics_node_trigger trigger;
+	cgltf_extras extras;
 } cgltf_physics_node;
 
 struct cgltf_node {
