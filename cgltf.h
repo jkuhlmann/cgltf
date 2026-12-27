@@ -1333,35 +1333,67 @@ cgltf_result cgltf_load_buffer_base64(const cgltf_options* options, cgltf_size s
 		return cgltf_result_out_of_memory;
 	}
 
-	unsigned int buffer = 0;
-	unsigned int buffer_bits = 0;
+	// Map each input byte to its six-bit value, or -1 for invalid input.
+	static const signed char decode[256] = {
+		-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+		-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+		-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 62, -1, -1, -1, 63,
+		52, 53, 54, 55, 56, 57, 58, 59, 60, 61, -1, -1, -1, -1, -1, -1,
+		-1,  0,  1,  2,  3,  4,  5,  6,  7,  8,  9, 10, 11, 12, 13, 14,
+		15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, -1, -1, -1, -1, -1,
+		-1, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,
+		41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, -1, -1, -1, -1, -1,
+		-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+		-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+		-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+		-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+		-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+		-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+		-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+		-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+	};
 
-	for (cgltf_size i = 0; i < size; ++i)
+	const unsigned char* src = (const unsigned char*)base64;
+	unsigned char* dst = data;
+	while (size >= 3)
 	{
-		while (buffer_bits < 8)
+		// Stop at the first invalid character, including the string terminator.
+		int a, b, c, d;
+		if ((a = decode[src[0]]) < 0 ||
+		    (b = decode[src[1]]) < 0 ||
+		    (c = decode[src[2]]) < 0 ||
+		    (d = decode[src[3]]) < 0)
 		{
-			char ch = *base64++;
+			memory_free(options->memory.user_data, data);
+			return cgltf_result_io_error;
+		}
+		dst[0] = (unsigned char)((a << 2) | (b >> 4));
+		dst[1] = (unsigned char)((b << 4) | (c >> 2));
+		dst[2] = (unsigned char)((c << 6) | d);
+		src += 4;
+		dst += 3;
+		size -= 3;
+	}
 
-			int index =
-				(unsigned)(ch - 'A') < 26 ? (ch - 'A') :
-				(unsigned)(ch - 'a') < 26 ? (ch - 'a') + 26 :
-				(unsigned)(ch - '0') < 10 ? (ch - '0') + 52 :
-				ch == '+' ? 62 :
-				ch == '/' ? 63 :
-				-1;
-
-			if (index < 0)
+	if (size)
+	{
+		int a, b;
+		if ((a = decode[src[0]]) < 0 || (b = decode[src[1]]) < 0)
+		{
+			memory_free(options->memory.user_data, data);
+			return cgltf_result_io_error;
+		}
+		dst[0] = (unsigned char)((a << 2) | (b >> 4));
+		if (size == 2)
+		{
+			int c = decode[src[2]];
+			if (c < 0)
 			{
 				memory_free(options->memory.user_data, data);
 				return cgltf_result_io_error;
 			}
-
-			buffer = (buffer << 6) | index;
-			buffer_bits += 6;
+			dst[1] = (unsigned char)((b << 4) | (c >> 2));
 		}
-
-		data[i] = (unsigned char)(buffer >> (buffer_bits - 8));
-		buffer_bits -= 8;
 	}
 
 	*out_data = data;

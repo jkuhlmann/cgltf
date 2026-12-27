@@ -53,5 +53,50 @@ int main(int, char**)
     size = cgltf_decode_uri(string);
     check(string, "%/%X%AX%/%%", size);
 
+    // Decode only the requested prefix, including unpadded tails.
+    cgltf_options options = {};
+    for (cgltf_size n = 1; n <= 6; ++n)
+    {
+        void* data = NULL;
+        if (cgltf_load_buffer_base64(&options, n, "Zm9vYmFy", &data) != cgltf_result_success ||
+            memcmp(data, "foobar", n) != 0)
+            return 1;
+        free(data);
+    }
+
+    for (cgltf_size n = 1; n <= 5; ++n)
+    {
+        const char* truncated[] = { "", "Z", "Zm", "Zm9", "Zm9v", "Zm9vY", "Zm9vYm" };
+        for (cgltf_size j = 0; j < (n * 8 + 5) / 6; ++j)
+        {
+            void* data = NULL;
+            if (cgltf_load_buffer_base64(&options, n, truncated[j], &data) != cgltf_result_io_error || data != NULL)
+                return 1;
+        }
+    }
+
+    const char* alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    for (int i = 0; i < 256; ++i)
+    {
+        const char* digit = i ? strchr(alphabet, i) : NULL;
+        for (int pos = 0; pos < 4; ++pos)
+        {
+            char input[] = "AAAA";
+            input[pos] = (char)i;
+            void* data = NULL;
+            cgltf_result result = cgltf_load_buffer_base64(&options, 3, input, &data);
+            if (digit)
+            {
+                unsigned int bits = (unsigned int)(digit - alphabet) << (18 - 6 * pos);
+                unsigned char expected[] = { (unsigned char)(bits >> 16), (unsigned char)(bits >> 8), (unsigned char)bits };
+                if (result != cgltf_result_success || memcmp(data, expected, 3) != 0)
+                    return 1;
+                free(data);
+            }
+            else if (result != cgltf_result_io_error || data != NULL)
+                return 1;
+        }
+    }
+
     return 0;
 }
