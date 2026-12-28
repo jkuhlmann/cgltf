@@ -792,7 +792,7 @@ typedef struct cgltf_physics_collision_filter {
 } cgltf_physics_collision_filter;
 
 typedef enum cgltf_physics_material_combine_type {
-	cgltf_physics_material_combine_invalid,
+	cgltf_physics_material_combine_undefined,
 	cgltf_physics_material_combine_average,
 	cgltf_physics_material_combine_minimum,
 	cgltf_physics_material_combine_maximum,
@@ -1926,7 +1926,8 @@ cgltf_result cgltf_validate(cgltf_data* data)
 		{
 			if (data->nodes[i].physics_node.has_collider)
 			{
-				CGLTF_ASSERT_IF(data->nodes[i].physics_node.collider.geometry.shape == NULL, cgltf_result_invalid_gltf);
+				CGLTF_ASSERT_IF((data->nodes[i].physics_node.collider.geometry.shape == NULL && 
+					data->nodes[i].physics_node.collider.geometry.mesh == NULL), cgltf_result_invalid_gltf);
 			}
 			if (data->nodes[i].physics_node.has_motion)
 			{
@@ -2059,8 +2060,6 @@ cgltf_result cgltf_validate(cgltf_data* data)
 	for (cgltf_size i = 0; i < data->physics_materials_count; ++i)
 	{
 		cgltf_physics_material* material = data->physics_materials + i;
-		CGLTF_ASSERT_IF(material->friction_combine == 0, cgltf_result_invalid_gltf);
-		CGLTF_ASSERT_IF(material->restitution_combine == 0, cgltf_result_invalid_gltf);
 		CGLTF_ASSERT_IF(material->static_friction < 0.0, cgltf_result_invalid_gltf);
 		CGLTF_ASSERT_IF(material->dynamic_friction < 0.0, cgltf_result_invalid_gltf);
 		CGLTF_ASSERT_IF(material->restitution < 0.0, cgltf_result_invalid_gltf);
