@@ -2286,6 +2286,13 @@ void cgltf_free(cgltf_data* data)
 
 	data->memory.free_func(data->memory.user_data, data->variants);
 
+	for (cgltf_size i = 0; i < data->shapes_count; ++i)
+	{
+		data->memory.free_func(data->memory.user_data, data->shapes[i].name);
+	}
+
+	data->memory.free_func(data->memory.user_data, data->shapes);
+
 	cgltf_free_extensions(data, data->data_extensions, data->data_extensions_count);
 	cgltf_free_extras(data, &data->extras);
 
@@ -6521,6 +6528,8 @@ static int cgltf_parse_json_shape(cgltf_options* options, jsmntok_t const* token
 		}
 		else if (cgltf_json_strcmp(tokens + i, json_chunk, "plane") == 0)
 		{
+			++i;
+			CGLTF_CHECK_TOKTYPE(tokens[i], JSMN_OBJECT);
 			int plane_size = tokens[i].size;
 			++i;
 
@@ -6589,6 +6598,8 @@ static int cgltf_parse_json_shape(cgltf_options* options, jsmntok_t const* token
 		}
 		else if (cgltf_json_strcmp(tokens + i, json_chunk, "capsule") == 0)
 		{
+			++i;
+			CGLTF_CHECK_TOKTYPE(tokens[i], JSMN_OBJECT);
 			int capsule_size = tokens[i].size;
 			++i;
 
@@ -6631,6 +6642,8 @@ static int cgltf_parse_json_shape(cgltf_options* options, jsmntok_t const* token
 		}
 		else if (cgltf_json_strcmp(tokens + i, json_chunk, "cylinder") == 0)
 		{
+			++i;
+			CGLTF_CHECK_TOKTYPE(tokens[i], JSMN_OBJECT);
 			int cylinder_size = tokens[i].size;
 			++i;
 
