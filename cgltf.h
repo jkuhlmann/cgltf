@@ -7086,7 +7086,8 @@ static int jsmn_parse(jsmn_parser *parser, const char *js, size_t len,
 			if (parser->toknext < 1) {
 				return JSMN_ERROR_INVAL;
 			}
-			token = &tokens[parser->toknext - 1];
+			/* The last token may be below many that are closed: start from the current one */
+			token = &tokens[parser->toksuper != -1 ? parser->toksuper : (int)parser->toknext - 1];
 			for (;;) {
 				if (token->start != -1 && token->end == -1) {
 					if (token->type != type) {
@@ -7137,6 +7138,18 @@ static int jsmn_parse(jsmn_parser *parser, const char *js, size_t len,
 		case '\t' : case '\r' : case '\n' : case ' ':
 			break;
 		case ':':
+#ifdef JSMN_PARENT_LINKS
+			/* Error if there is no key directly in the current token: this would go back into what is closed */
+			if (tokens != NULL) {
+				if (parser->toknext < 1) {
+					return JSMN_ERROR_INVAL;
+				}
+				token = &tokens[parser->toknext - 1];
+				if (token->parent != parser->toksuper || token->type == JSMN_OBJECT || token->type == JSMN_ARRAY) {
+					return JSMN_ERROR_INVAL;
+				}
+			}
+#endif
 			parser->toksuper = parser->toknext - 1;
 			break;
 		case ',':
