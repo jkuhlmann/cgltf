@@ -39,11 +39,12 @@ if __name__ == "__main__":
     if not os.path.exists("build/"):
         os.makedirs("build/")
     os.chdir("build/")
-    os.system("cmake ..")
+    os.system("cmake .. -DCMAKE_BUILD_TYPE=Debug")
     if os.system("cmake --build .") != 0:
         print("Unable to build.")
         exit(1)
     os.chdir("..")
+
     if not os.path.exists("glTF-Sample-Models/"):
         os.system("git init glTF-Sample-Models")
         os.chdir("glTF-Sample-Models")
@@ -60,6 +61,15 @@ if __name__ == "__main__":
     collect_files("glTF-Sample-Models/2.0/", ".gltf", "test_conversion")
     collect_files("glTF-Sample-Models/2.0/", ".gltf", "test_write")
     collect_files("glTF-Sample-Models/2.0/", ".glb", "test_write_glb")
+
+    if not os.path.exists("glTF_Physics/"):
+        os.system("git clone https://github.com/eoineoineoin/glTF_Physics")
+
+    collect_files("glTF_Physics/tests/RigidBodies_ColliderTypeMatrix/", ".gltf", "test_conversion")
+    collect_files("glTF_Physics/tests/RigidBodies_CollisionFilter/", ".gltf", "test_conversion")
+    collect_files("glTF_Physics/tests/RigidBodies_Joint/", ".gltf", "test_conversion")
+    collect_files("glTF_Physics/tests/RigidBodies_Materials/", ".gltf", "test_conversion")
+    collect_files("glTF_Physics/tests/RigidBodies_MotionProperties/", ".gltf", "test_conversion")
 
     result = os.system(get_executable_path("test_math"))
     if result != 0:
