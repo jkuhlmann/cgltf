@@ -50,6 +50,8 @@ int main(int, char**)
     check("colon after an array", "{\"a\":[1]:2}", cgltf_result_invalid_json);
     check("colon after a bracket", "[:1]", cgltf_result_invalid_json);
     check("colon after a comma", "{\"a\":[1],:2}", cgltf_result_invalid_json);
+    check("colon after an object", "{}:2", cgltf_result_invalid_json);
+    check("colons after objects", "1}" + repeat("{}:}", count), cgltf_result_invalid_json);
     check("colons in closed arrays", repeat("[", count) + "1" + repeat(":]", count), cgltf_result_invalid_json);
 
     return 0;
