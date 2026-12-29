@@ -25,6 +25,8 @@ int main(int argc, char** argv)
 
 	if (result == cgltf_result_success)
 		result = cgltf_load_buffers(&options, data, argv[1]);
+	else
+		return result;
 
 	// Skip files that use mesh compression since they require extra code to decompress accessor data
 	for (size_t i = 0; i < data->extensions_used_count; ++i)
@@ -33,9 +35,6 @@ int main(int argc, char** argv)
 			cgltf_free(data);
 			return 0;
 		}
-
-	if (result != cgltf_result_success)
-		return result;
 
 	//const cgltf_accessor* blobs = data->accessors;
 	cgltf_float element_float[16];

@@ -1,5 +1,3 @@
-// TODO: REmove this
-#define CGLTF_IMPLEMENTATION
 /**
  * cgltf - a single-file glTF 2.0 parser written in C99.
  *
@@ -765,6 +763,7 @@ typedef enum cgltf_physics_joint_drive_mode {
 typedef struct cgltf_physics_joint_drive {
 	cgltf_bool has_position_target;
 	cgltf_bool has_velocity_target;
+	cgltf_bool has_max_force;
 	cgltf_physics_joint_drive_type type;
 	cgltf_physics_joint_drive_mode mode;
 	cgltf_int axis;
@@ -2095,7 +2094,10 @@ cgltf_result cgltf_validate(cgltf_data* data)
 			CGLTF_ASSERT_IF(joint->drives[j].mode == 0, cgltf_result_invalid_gltf);
 			CGLTF_ASSERT_IF(joint->drives[j].axis < 0, cgltf_result_invalid_gltf);
 			CGLTF_ASSERT_IF(joint->drives[j].axis > 2, cgltf_result_invalid_gltf);
-			CGLTF_ASSERT_IF(joint->drives[j].max_force < 0, cgltf_result_invalid_gltf);
+			if(joint->drives[j].has_max_force)
+			{
+				CGLTF_ASSERT_IF(joint->drives[j].max_force < 0, cgltf_result_invalid_gltf);
+			}
 			CGLTF_ASSERT_IF(joint->drives[j].stiffness < 0, cgltf_result_invalid_gltf);
 			CGLTF_ASSERT_IF(joint->drives[j].damping < 0, cgltf_result_invalid_gltf);
 		}
@@ -7299,6 +7301,7 @@ static int cgltf_parse_json_physics_joint_drive(cgltf_options* options, jsmntok_
 		else if (cgltf_json_strcmp(tokens + i, json_chunk, "maxForce") == 0)
 		{
 			++i;
+			out_physics_joint_drive->has_max_force = 1;
 			out_physics_joint_drive->max_force = cgltf_json_to_float(tokens + i, json_chunk);
 			++i;
 		}
@@ -8223,6 +8226,14 @@ static int cgltf_fixup_pointers(cgltf_data* data)
 			{
 				CGLTF_PTRFIXUP(data->nodes[i].physics_node.collider.physics_material, data->physics_materials, data->physics_materials_count);
 				CGLTF_PTRFIXUP(data->nodes[i].physics_node.collider.collision_filter, data->physics_collision_filters, data->physics_collision_filters_count);
+				if (data->nodes[i].physics_node.collider.geometry.mesh != NULL)
+				{
+					CGLTF_PTRFIXUP(data->nodes[i].physics_node.collider.geometry.mesh, data->meshes, data->meshes_count);
+				}
+				if (data->nodes[i].physics_node.collider.geometry.shape != NULL)
+				{
+					CGLTF_PTRFIXUP(data->nodes[i].physics_node.collider.geometry.shape, data->shapes, data->shapes_count);
+				}
 			}
 
 			if(data->nodes[i].physics_node.has_joint)
@@ -8235,6 +8246,17 @@ static int cgltf_fixup_pointers(cgltf_data* data)
 			{
 				CGLTF_PTRFIXUP(data->nodes[i].physics_node.trigger.collision_filter, data->physics_collision_filters, data->physics_collision_filters_count);
 
+				if(data->nodes[i].physics_node.trigger.has_geometry)
+				{
+					if (data->nodes[i].physics_node.trigger.geometry.mesh != NULL)
+					{
+						CGLTF_PTRFIXUP(data->nodes[i].physics_node.trigger.geometry.mesh, data->meshes, data->meshes_count);
+					}
+					if (data->nodes[i].physics_node.trigger.geometry.shape != NULL)
+					{
+						CGLTF_PTRFIXUP(data->nodes[i].physics_node.trigger.geometry.shape, data->shapes, data->shapes_count);
+					}
+				}
 				for(cgltf_size j = 0; j < data->nodes[i].physics_node.trigger.nodes_count; j++)
 				{
 					CGLTF_PTRFIXUP(data->nodes[i].physics_node.trigger.nodes[j], data->nodes, data->nodes_count);

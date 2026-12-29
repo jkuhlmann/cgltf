@@ -65,11 +65,9 @@ if __name__ == "__main__":
     if not os.path.exists("glTF_Physics/"):
         os.system("git clone https://github.com/eoineoineoin/glTF_Physics")
 
-    collect_files("glTF_Physics/tests/RigidBodies_ColliderTypeMatrix/", ".gltf", "test_conversion")
-    collect_files("glTF_Physics/tests/RigidBodies_CollisionFilter/", ".gltf", "test_conversion")
-    collect_files("glTF_Physics/tests/RigidBodies_Joint/", ".gltf", "test_conversion")
-    collect_files("glTF_Physics/tests/RigidBodies_Materials/", ".gltf", "test_conversion")
-    collect_files("glTF_Physics/tests/RigidBodies_MotionProperties/", ".gltf", "test_conversion")
+    collect_files("glTF_Physics/tests/", ".gltf", "cgltf_test")
+    collect_files("glTF_Physics/tests/", ".gltf", "test_conversion")
+    collect_files("glTF_Physics/tests/", ".gltf", "test_write")
 
     result = os.system(get_executable_path("test_math"))
     if result != 0:
