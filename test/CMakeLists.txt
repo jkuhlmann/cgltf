@@ -24,7 +24,7 @@ if(MSVC)
 else()
     target_compile_options(${EXE_NAME} PRIVATE -Wall -Wextra -pedantic -Werror)
 	target_compile_options(${EXE_NAME} PUBLIC -fsanitize=address)
-	target_link_options(${EXE_NAME} PUBLIC -fsanitize=address)
+    target_link_options(${EXE_NAME} PUBLIC -fsanitize=address)
 endif()
 install( TARGETS ${EXE_NAME} RUNTIME DESTINATION bin )
 

@@ -39,12 +39,11 @@ if __name__ == "__main__":
     if not os.path.exists("build/"):
         os.makedirs("build/")
     os.chdir("build/")
-    os.system("cmake .. -DCMAKE_BUILD_TYPE=Debug")
+    os.system("cmake ..")
     if os.system("cmake --build .") != 0:
         print("Unable to build.")
         exit(1)
     os.chdir("..")
-
     if not os.path.exists("glTF-Sample-Models/"):
         os.system("git init glTF-Sample-Models")
         os.chdir("glTF-Sample-Models")
