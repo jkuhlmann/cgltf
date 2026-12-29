@@ -809,13 +809,13 @@ typedef struct cgltf_physics_material {
 typedef struct cgltf_physics_node_motion {
 	cgltf_bool has_mass;
 	cgltf_bool has_center_of_mass;
-	cgltf_bool has_interia_diagonal;
-	cgltf_bool has_interia_orientation;
+	cgltf_bool has_inertia_diagonal;
+	cgltf_bool has_inertia_orientation;
 	cgltf_bool is_kinematic;
 	cgltf_float mass;
 	cgltf_float center_of_mass[3];
-	cgltf_float interia_diagonal[3];
-	cgltf_float interia_orientation[4];
+	cgltf_float inertia_diagonal[3];
+	cgltf_float inertia_orientation[4];
 	cgltf_float linear_velocity[3];
 	cgltf_float angular_velocity[3];
 	cgltf_float gravity_factor;
@@ -1934,11 +1934,11 @@ cgltf_result cgltf_validate(cgltf_data* data)
 				{
 					CGLTF_ASSERT_IF(data->nodes[i].physics_node.motion.mass < 0.0, cgltf_result_invalid_gltf);
 				}
-				if (data->nodes[i].physics_node.motion.has_interia_diagonal)
+				if (data->nodes[i].physics_node.motion.has_inertia_diagonal)
 				{
-					CGLTF_ASSERT_IF(data->nodes[i].physics_node.motion.interia_diagonal[0] < 0.0, cgltf_result_invalid_gltf);
-					CGLTF_ASSERT_IF(data->nodes[i].physics_node.motion.interia_diagonal[1] < 0.0, cgltf_result_invalid_gltf);
-					CGLTF_ASSERT_IF(data->nodes[i].physics_node.motion.interia_diagonal[2] < 0.0, cgltf_result_invalid_gltf);
+					CGLTF_ASSERT_IF(data->nodes[i].physics_node.motion.inertia_diagonal[0] < 0.0, cgltf_result_invalid_gltf);
+					CGLTF_ASSERT_IF(data->nodes[i].physics_node.motion.inertia_diagonal[1] < 0.0, cgltf_result_invalid_gltf);
+					CGLTF_ASSERT_IF(data->nodes[i].physics_node.motion.inertia_diagonal[2] < 0.0, cgltf_result_invalid_gltf);
 				}
 			}
 			if (data->nodes[i].physics_node.has_trigger)
@@ -1950,7 +1950,6 @@ cgltf_result cgltf_validate(cgltf_data* data)
 				else
 				{
 					CGLTF_ASSERT_IF(data->nodes[i].physics_node.trigger.nodes == NULL, cgltf_result_invalid_gltf);
-					CGLTF_ASSERT_IF(data->nodes[i].physics_node.trigger.has_geometry, cgltf_result_invalid_gltf);
 					CGLTF_ASSERT_IF(data->nodes[i].physics_node.trigger.collision_filter != NULL, cgltf_result_invalid_gltf);
 				}
 			}
@@ -6145,13 +6144,13 @@ static int cgltf_parse_json_physics_node_motion(cgltf_options* options, jsmntok_
 		}
 		else if (cgltf_json_strcmp(tokens + i, json_chunk, "inertiaDiagonal") == 0)
 		{
-			out_physics_node_motion->has_interia_diagonal = 1;
-			i = cgltf_parse_json_float_array(tokens, i + 1, json_chunk, out_physics_node_motion->interia_diagonal, 3);
+			out_physics_node_motion->has_inertia_diagonal = 1;
+			i = cgltf_parse_json_float_array(tokens, i + 1, json_chunk, out_physics_node_motion->inertia_diagonal, 3);
 		}
 		else if (cgltf_json_strcmp(tokens + i, json_chunk, "inertiaOrientation") == 0)
 		{
-			out_physics_node_motion->has_interia_orientation = 1;
-			i = cgltf_parse_json_float_array(tokens, i + 1, json_chunk, out_physics_node_motion->interia_orientation, 4);
+			out_physics_node_motion->has_inertia_orientation = 1;
+			i = cgltf_parse_json_float_array(tokens, i + 1, json_chunk, out_physics_node_motion->inertia_orientation, 4);
 		}
 		else if (cgltf_json_strcmp(tokens + i, json_chunk, "linearVelocity") == 0)
 		{

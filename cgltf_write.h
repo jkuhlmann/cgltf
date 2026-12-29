@@ -1063,7 +1063,10 @@ static void cgltf_write_physics_node_trigger(cgltf_write_context* context,const 
 	}
 	else
 	{
-		cgltf_write_physics_node_geometry(context, &trigger->geometry);
+		if(trigger->has_geometry)
+		{
+			cgltf_write_physics_node_geometry(context, &trigger->geometry);
+		}
 
 		if(trigger->collision_filter)
 		{
@@ -1082,8 +1085,14 @@ static void cgltf_write_physics_node_joint(cgltf_write_context* context,const cg
 static void cgltf_write_physics_node_collider(cgltf_write_context* context,const cgltf_physics_node_collider* collider)
 {
 	cgltf_write_physics_node_geometry(context, &collider->geometry);
-	CGLTF_WRITE_IDXPROP("physicsMaterial", collider->physics_material, context->data->physics_materials);
-	CGLTF_WRITE_IDXPROP("collisionFilter", collider->collision_filter, context->data->physics_collision_filters);
+	if(collider->physics_material)
+	{
+		CGLTF_WRITE_IDXPROP("physicsMaterial", collider->physics_material, context->data->physics_materials);
+	}
+	if(collider->collision_filter)
+	{
+		CGLTF_WRITE_IDXPROP("collisionFilter", collider->collision_filter, context->data->physics_collision_filters);
+	}
 }
 
 static void cgltf_write_physics_node_motion(cgltf_write_context* context,const cgltf_physics_node_motion* motion)
@@ -1097,13 +1106,13 @@ static void cgltf_write_physics_node_motion(cgltf_write_context* context,const c
 	{
 		cgltf_write_floatarrayprop(context, "centerOfMass", motion->center_of_mass, 3);
 	}
-	if(motion->has_interia_diagonal)
+	if(motion->has_inertia_diagonal)
 	{
-		cgltf_write_floatarrayprop(context, "inertiaDiagonal",motion->interia_diagonal , 3);
+		cgltf_write_floatarrayprop(context, "inertiaDiagonal",motion->inertia_diagonal , 3);
 	}
-	if(motion->has_interia_orientation)
+	if(motion->has_inertia_orientation)
 	{
-		cgltf_write_floatarrayprop(context, "inertiaOrientation",motion->interia_orientation , 4);
+		cgltf_write_floatarrayprop(context, "inertiaOrientation",motion->inertia_orientation , 4);
 	}
 	if (cgltf_check_floatarray(motion->linear_velocity, 3, 0.0f))
 	{
