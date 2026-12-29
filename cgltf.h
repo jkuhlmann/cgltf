@@ -2430,8 +2430,8 @@ void cgltf_free(cgltf_data* data)
 
 	for (cgltf_size i = 0; i < data->physics_joints_count; ++i)
 	{
-		data->memory.free_func(data->memory.user_data, data->physics_joints->drives);
-		data->memory.free_func(data->memory.user_data, data->physics_joints->limits);
+		data->memory.free_func(data->memory.user_data, data->physics_joints[i].drives);
+		data->memory.free_func(data->memory.user_data, data->physics_joints[i].limits);
 	}
 
 	data->memory.free_func(data->memory.user_data, data->physics_joints);
