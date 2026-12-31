@@ -66,7 +66,7 @@ if __name__ == "__main__":
 
     collect_files("glTF_Physics/tests/", ".gltf", "cgltf_test")
     collect_files("glTF_Physics/tests/", ".gltf", "test_conversion")
-    collect_files("glTF_Physics/tests/", ".gltf", "test_write")
+    collect_files("glTF_Physics/tests/", ".gltf", "test_physics")
 
     result = os.system(get_executable_path("test_math"))
     if result != 0:
