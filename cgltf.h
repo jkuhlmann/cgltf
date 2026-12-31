@@ -3194,7 +3194,7 @@ static int cgltf_parse_json_int_array_variable_size(jsmntok_t const* tokens, int
 	for (int j = 0; j < size; ++j)
 	{
 		CGLTF_CHECK_TOKTYPE(tokens[i], JSMN_PRIMITIVE);
-		out_array[j] = cgltf_json_to_float(tokens + i, json_chunk);
+		out_array[j] = cgltf_json_to_int(tokens + i, json_chunk);
 		++i;
 	}
 	*out_size = size;
@@ -7418,9 +7418,9 @@ static int cgltf_parse_json_physics_joint(cgltf_options* options, jsmntok_t cons
 				return i;
 			}
 
-			for (cgltf_size j = 0; j < out_physics_joint->limits_count; ++j)
+			for (cgltf_size k = 0; k < out_physics_joint->limits_count; ++k)
 			{
-				i = cgltf_parse_json_physics_joint_limit(options, tokens, i, json_chunk, &out_physics_joint->limits[j]);
+				i = cgltf_parse_json_physics_joint_limit(options, tokens, i, json_chunk, &out_physics_joint->limits[k]);
 				if (i < 0)
 				{
 					return i;
@@ -7435,9 +7435,9 @@ static int cgltf_parse_json_physics_joint(cgltf_options* options, jsmntok_t cons
 				return i;
 			}
 
-			for (cgltf_size j = 0; j < out_physics_joint->drives_count; ++j)
+			for (cgltf_size k = 0; k < out_physics_joint->drives_count; ++k)
 			{
-				i = cgltf_parse_json_physics_joint_drive(options, tokens, i, json_chunk, &out_physics_joint->drives[j]);
+				i = cgltf_parse_json_physics_joint_drive(options, tokens, i, json_chunk, &out_physics_joint->drives[k]);
 				if (i < 0)
 				{
 					return i;
