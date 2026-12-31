@@ -61,6 +61,13 @@ if __name__ == "__main__":
     collect_files("glTF-Sample-Models/2.0/", ".gltf", "test_write")
     collect_files("glTF-Sample-Models/2.0/", ".glb", "test_write_glb")
 
+    if not os.path.exists("glTF_Physics/"):
+        os.system("git clone https://github.com/eoineoineoin/glTF_Physics")
+
+    collect_files("glTF_Physics/tests/", ".gltf", "cgltf_test")
+    collect_files("glTF_Physics/tests/", ".gltf", "test_conversion")
+    collect_files("glTF_Physics/tests/", ".gltf", "test_physics")
+
     result = os.system(get_executable_path("test_math"))
     if result != 0:
         num_errors = num_errors + 1

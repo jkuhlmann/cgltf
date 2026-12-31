@@ -89,6 +89,8 @@ cgltf_size cgltf_write(const cgltf_options* options, char* buffer, cgltf_size si
 #define CGLTF_EXTENSION_FLAG_MATERIALS_DISPERSION (1 << 17)
 #define CGLTF_EXTENSION_FLAG_TEXTURE_WEBP          (1 << 18)
 #define CGLTF_EXTENSION_FLAG_MATERIALS_DIFFUSE_TRANSMISSION (1 << 19)
+#define CGLTF_EXTENSION_FLAG_IMPLICIT_SHAPES        (1 << 20)
+#define CGLTF_EXTENSION_FLAG_PHYSICS_RIGID_BODIES   (1 << 21)
 
 typedef struct {
 	char* buffer;
@@ -315,6 +317,44 @@ static void cgltf_write_boolprop_optional(cgltf_write_context* context, const ch
 		CGLTF_SPRINTF("\"%s\": %s", label, val ? "true" : "false");
 		context->needs_comma = 1;
 	}
+}
+
+static void cgltf_write_strarrayprop(cgltf_write_context* context, const char* label, const char** vals, cgltf_size dim)
+{
+	cgltf_write_indent(context);
+	CGLTF_SPRINTF("\"%s\": [", label);
+	for (cgltf_size i = 0; i < dim; ++i)
+	{
+		if (i != 0)
+		{
+			CGLTF_SPRINTF(", \"%s\"", vals[i]);
+		}
+		else
+		{
+			CGLTF_SPRINTF("\"%s\"", vals[i]);
+		}
+	}
+	CGLTF_SPRINTF("]");
+	context->needs_comma = 1;
+}
+
+static void cgltf_write_intarrayprop(cgltf_write_context* context, const char* label, const cgltf_int* vals, cgltf_size dim)
+{
+	cgltf_write_indent(context);
+	CGLTF_SPRINTF("\"%s\": [", label);
+	for (cgltf_size i = 0; i < dim; ++i)
+	{
+		if (i != 0)
+		{
+			CGLTF_SPRINTF(", %i", vals[i]);
+		}
+		else
+		{
+			CGLTF_SPRINTF("%i", vals[i]);
+		}
+	}
+	CGLTF_SPRINTF("]");
+	context->needs_comma = 1;
 }
 
 static void cgltf_write_floatarrayprop(cgltf_write_context* context, const char* label, const cgltf_float* vals, cgltf_size dim)
@@ -999,6 +1039,246 @@ static void cgltf_write_sampler(cgltf_write_context* context, const cgltf_sample
 	cgltf_write_line(context, "}");
 }
 
+static void cgltf_write_physics_node_geometry(cgltf_write_context* context,const cgltf_physics_node_geometry* geo)
+{
+	cgltf_write_line(context, "\"geometry\": {");
+	cgltf_write_boolprop_optional(context, "convexHull", geo->convex_hull, 0);
+	if(geo->shape)
+	{
+		context->extension_flags |= CGLTF_EXTENSION_FLAG_IMPLICIT_SHAPES;
+		CGLTF_WRITE_IDXPROP("shape", geo->shape, context->data->shapes);
+	}
+	if(geo->mesh)
+	{
+		CGLTF_WRITE_IDXPROP("mesh", geo->mesh, context->data->meshes);
+	}
+	cgltf_write_line(context, "}");
+}
+
+static void cgltf_write_physics_node_trigger(cgltf_write_context* context,const cgltf_physics_node_trigger* trigger)
+{
+	if(trigger->nodes_count > 0)
+	{
+		CGLTF_WRITE_IDXARRPROP("nodes", trigger->nodes_count, trigger->nodes, context->data->nodes);
+	}
+	else
+	{
+		if(trigger->has_geometry)
+		{
+			cgltf_write_physics_node_geometry(context, &trigger->geometry);
+		}
+
+		if(trigger->collision_filter)
+		{
+			CGLTF_WRITE_IDXPROP("collisionFilter", trigger->collision_filter, context->data->physics_collision_filters);
+		}
+	}
+}
+
+static void cgltf_write_physics_node_joint(cgltf_write_context* context,const cgltf_physics_node_joint* joint)
+{
+	CGLTF_WRITE_IDXPROP("connectedNode", joint->connected_node, context->data->nodes);
+	CGLTF_WRITE_IDXPROP("joint", joint->joint, context->data->physics_joints);
+	cgltf_write_boolprop_optional(context, "enableCollision", joint->enable_collision, 0);
+}
+
+static void cgltf_write_physics_node_collider(cgltf_write_context* context,const cgltf_physics_node_collider* collider)
+{
+	cgltf_write_physics_node_geometry(context, &collider->geometry);
+	if(collider->physics_material)
+	{
+		CGLTF_WRITE_IDXPROP("physicsMaterial", collider->physics_material, context->data->physics_materials);
+	}
+	if(collider->collision_filter)
+	{
+		CGLTF_WRITE_IDXPROP("collisionFilter", collider->collision_filter, context->data->physics_collision_filters);
+	}
+}
+
+static void cgltf_write_physics_node_motion(cgltf_write_context* context,const cgltf_physics_node_motion* motion)
+{
+	cgltf_write_boolprop_optional(context, "isKinematic", motion->is_kinematic, 0);
+	if(motion->has_mass)
+	{
+		cgltf_write_floatprop(context, "mass", motion->mass, -1.0f);
+	}
+	if(motion->has_center_of_mass)
+	{
+		cgltf_write_floatarrayprop(context, "centerOfMass", motion->center_of_mass, 3);
+	}
+	if(motion->has_inertia_diagonal)
+	{
+		cgltf_write_floatarrayprop(context, "inertiaDiagonal",motion->inertia_diagonal , 3);
+	}
+	if(motion->has_inertia_orientation)
+	{
+		cgltf_write_floatarrayprop(context, "inertiaOrientation",motion->inertia_orientation , 4);
+	}
+	if (cgltf_check_floatarray(motion->linear_velocity, 3, 0.0f))
+	{
+		cgltf_write_floatarrayprop(context, "linearVelocity",motion->linear_velocity , 3);
+	}
+	if (cgltf_check_floatarray(motion->angular_velocity, 3, 0.0f))
+	{
+		cgltf_write_floatarrayprop(context, "angularVelocity",motion->angular_velocity , 3);
+	}
+	cgltf_write_floatprop(context, "gravityFactor", motion->gravity_factor, 1.0f);
+}
+
+static void cgltf_write_physics_collision_filters(cgltf_write_context* context,const cgltf_physics_collision_filter* filter)
+{
+	cgltf_write_line(context, "{");
+	if(filter->collision_systems_count)
+	{
+		cgltf_write_strarrayprop(context, "collisionSystems", (const char**) filter->collision_systems,  filter->collision_systems_count);
+	}
+	if(filter->collide_with_systems_count)
+	{
+		cgltf_write_strarrayprop(context, "collideWithSystems", (const char**) filter->collide_with_systems,  filter->collide_with_systems_count);
+	}
+	if(filter->not_collide_with_systems_count)
+	{
+		cgltf_write_strarrayprop(context, "notCollideWithSystems", (const char**) filter->not_collide_with_systems,  filter->not_collide_with_systems_count);
+	}
+	cgltf_write_line(context, "}");
+}
+
+static void cgltf_write_physics_joint_limit(cgltf_write_context* context,const cgltf_physics_joint_limit* limit)
+{
+	cgltf_write_line(context, "{");
+	if(limit->has_min)
+	{
+		cgltf_write_floatprop(context, "min", limit->min, limit->min + 1);
+	}
+	if(limit->has_max)
+	{
+		cgltf_write_floatprop(context, "max", limit->max, limit->max + 1);
+	}
+	if(limit->angular_axes_count > 0)
+	{
+		cgltf_write_intarrayprop(context, "angularAxes", limit->angular_axes, limit->angular_axes_count);
+	}
+	if(limit->linear_axes_count > 0)
+	{
+		cgltf_write_intarrayprop(context, "linearAxes", limit->linear_axes, limit->linear_axes_count);
+	}
+	cgltf_write_floatprop(context, "damping", limit->damping, 0.0f);
+	cgltf_write_floatprop(context, "stiffness", limit->stiffness, 0.0f);
+	cgltf_write_line(context, "}");
+}
+static void cgltf_write_physics_joint_drive(cgltf_write_context* context,const cgltf_physics_joint_drive* drive)
+{
+
+	cgltf_write_line(context, "{");
+
+	switch(drive->type)
+	{
+        case cgltf_physics_joint_drive_type_invalid:
+			break;
+        case cgltf_physics_joint_drive_type_linear:
+			cgltf_write_strprop(context, "type", "linear");
+			break;
+        case cgltf_physics_joint_drive_type_angular:
+			cgltf_write_strprop(context, "type", "angular");
+			break;
+	}
+
+	switch(drive->mode)
+	{
+        case cgltf_physics_joint_drive_mode_invalid:
+			break;
+        case cgltf_physics_joint_drive_mode_force:
+			cgltf_write_strprop(context, "mode", "force");
+			break;
+        case cgltf_physics_joint_drive_mode_acceleration:
+			cgltf_write_strprop(context, "mode", "acceleration");
+			break;
+	}
+
+	cgltf_write_intprop(context, "axis", drive->axis, drive->axis + 1);
+	if(drive->has_max_force)
+	{
+		cgltf_write_floatprop(context, "maxForce", drive->max_force, drive->max_force + 1);
+	}
+	if(drive->has_position_target)
+	{
+		cgltf_write_floatprop(context, "positionTarget", drive->position_target, drive->position_target + 1);
+	}
+	if(drive->has_velocity_target)
+	{
+		cgltf_write_floatprop(context, "velocityTarget", drive->velocity_target, drive->velocity_target + 1);
+	}
+	cgltf_write_floatprop(context, "damping", drive->damping, 0.0f);
+	cgltf_write_floatprop(context, "stiffness", drive->stiffness, 0.0f);
+	cgltf_write_line(context, "}");
+}
+static void cgltf_write_physics_joint(cgltf_write_context* context,const cgltf_physics_joint* joint)
+{
+	cgltf_write_line(context, "{");
+	if (joint->limits_count > 0)
+	{
+		cgltf_write_line(context, "\"limits\": [");
+		for (cgltf_size i = 0; i < joint->limits_count; ++i)
+		{
+			cgltf_write_physics_joint_limit(context, joint->limits + i);
+		}
+		cgltf_write_line(context, "]");
+	}
+	if (joint->drives_count > 0)
+	{
+		cgltf_write_line(context, "\"drives\": [");
+		for (cgltf_size i = 0; i < joint->drives_count; ++i)
+		{
+			cgltf_write_physics_joint_drive(context, joint->drives + i);
+		}
+		cgltf_write_line(context, "]");
+	}
+	cgltf_write_line(context, "}");
+}
+
+static void cgltf_write_physics_material(cgltf_write_context* context,const cgltf_physics_material* mat)
+{
+	cgltf_write_line(context, "{");
+	cgltf_write_floatprop(context, "staticFriction", mat->static_friction, 0.6f);
+	cgltf_write_floatprop(context, "dynamicFriction", mat->dynamic_friction, 0.6f);
+	cgltf_write_floatprop(context, "restitution", mat->restitution, 0.0f);
+	switch(mat->restitution_combine)
+	{
+		case cgltf_physics_material_combine_undefined:
+			break;
+		case cgltf_physics_material_combine_average:
+			cgltf_write_strprop(context, "restitutionCombine", "average");
+			break;
+		case cgltf_physics_material_combine_minimum:
+			cgltf_write_strprop(context, "restitutionCombine", "minimum");
+			break;
+		case cgltf_physics_material_combine_maximum:
+			cgltf_write_strprop(context, "restitutionCombine", "maximum");
+			break;
+		case cgltf_physics_material_combine_multiply:
+			cgltf_write_strprop(context, "restitutionCombine", "multiply");
+			break;
+	}
+	switch(mat->friction_combine)
+	{
+		case cgltf_physics_material_combine_undefined:
+			break;
+		case cgltf_physics_material_combine_average:
+			cgltf_write_strprop(context, "frictionCombine", "average");
+			break;
+		case cgltf_physics_material_combine_minimum:
+			cgltf_write_strprop(context, "frictionCombine", "minimum");
+			break;
+		case cgltf_physics_material_combine_maximum:
+			cgltf_write_strprop(context, "frictionCombine", "maximum");
+			break;
+		case cgltf_physics_material_combine_multiply:
+			cgltf_write_strprop(context, "frictionCombine", "multiply");
+			break;
+	}
+	cgltf_write_line(context, "}");
+}
+
 static void cgltf_write_node(cgltf_write_context* context, const cgltf_node* node)
 {
 	cgltf_write_line(context, "{");
@@ -1026,11 +1306,14 @@ static void cgltf_write_node(cgltf_write_context* context, const cgltf_node* nod
 		CGLTF_WRITE_IDXPROP("skin", node->skin, context->data->skins);
 	}
 
-	bool has_extension = node->light || (node->has_mesh_gpu_instancing && node->mesh_gpu_instancing.attributes_count > 0);
+	bool has_KHR_lights_punctual = node->light;
+	bool has_EXT_mesh_gpu_instancing =  (node->has_mesh_gpu_instancing && node->mesh_gpu_instancing.attributes_count > 0);
+	bool has_KHR_physics_rigid_bodies = node->has_physics_node && (node->physics_node.has_collider || node->physics_node.has_joint || node->physics_node.has_motion || node->physics_node.has_trigger);
+	bool has_extension =  has_KHR_lights_punctual || has_KHR_physics_rigid_bodies || has_EXT_mesh_gpu_instancing ;
 	if(has_extension)
 		cgltf_write_line(context, "\"extensions\": {");
 
-	if (node->light)
+	if (has_KHR_lights_punctual)
 	{
 		context->extension_flags |= CGLTF_EXTENSION_FLAG_LIGHTS_PUNCTUAL;
 		cgltf_write_line(context, "\"KHR_lights_punctual\": {");
@@ -1038,7 +1321,7 @@ static void cgltf_write_node(cgltf_write_context* context, const cgltf_node* nod
 		cgltf_write_line(context, "}");
 	}
 
-	if (node->has_mesh_gpu_instancing && node->mesh_gpu_instancing.attributes_count > 0)
+	if (has_EXT_mesh_gpu_instancing)
 	{
 		context->extension_flags |= CGLTF_EXTENSION_FLAG_MESH_GPU_INSTANCING;
 		context->required_extension_flags |= CGLTF_EXTENSION_FLAG_MESH_GPU_INSTANCING;
@@ -1058,6 +1341,47 @@ static void cgltf_write_node(cgltf_write_context* context, const cgltf_node* nod
 		cgltf_write_line(context, "}");
 	}
 
+	if (has_KHR_physics_rigid_bodies)
+	{
+		context->extension_flags |= CGLTF_EXTENSION_FLAG_PHYSICS_RIGID_BODIES;
+		cgltf_write_line(context, "\"KHR_physics_rigid_bodies\": {");
+		{
+			if(node->physics_node.has_motion)
+			{
+				cgltf_write_line(context, "\"motion\": {");
+				{
+					cgltf_write_physics_node_motion(context, &(node->physics_node.motion));
+				}
+				cgltf_write_line(context, "}");
+			}
+			if(node->physics_node.has_collider)
+			{
+				cgltf_write_line(context, "\"collider\": {");
+				{
+					cgltf_write_physics_node_collider(context, &node->physics_node.collider);
+				}
+				cgltf_write_line(context, "}");
+			}
+			if(node->physics_node.has_joint)
+			{
+				cgltf_write_line(context, "\"joint\": {");
+				{
+					cgltf_write_physics_node_joint(context, &node->physics_node.joint);
+				}
+				cgltf_write_line(context, "}");
+			}
+			if(node->physics_node.has_trigger)
+			{
+				cgltf_write_line(context, "\"trigger\": {");
+				{
+					cgltf_write_physics_node_trigger(context, &node->physics_node.trigger);
+				}
+				cgltf_write_line(context, "}");
+			}
+		}
+		cgltf_write_line(context, "}");
+	}
+
 	if (has_extension)
 		cgltf_write_line(context, "}");
 
@@ -1072,6 +1396,62 @@ static void cgltf_write_node(cgltf_write_context* context, const cgltf_node* nod
 	}
 
 	cgltf_write_extras(context, &node->extras);
+	cgltf_write_line(context, "}");
+}
+
+static void cgltf_write_shape(cgltf_write_context* context, const cgltf_shape* shape)
+{
+	cgltf_write_line(context, "{");
+	cgltf_write_strprop(context, "name", shape->name);
+	switch(shape->type)
+	{
+        case cgltf_shape_type_plane:
+			cgltf_write_strprop(context, "type", "plane");
+			cgltf_write_line(context, "\"plane\": {");
+			if (shape->shape.plane.is_finite_x)
+			{
+				cgltf_write_floatprop(context, "sizeX", shape->shape.plane.size_x, -1);
+			}
+			if (shape->shape.plane.is_finite_y)
+			{
+				cgltf_write_floatprop(context, "sizeY", shape->shape.plane.size_y, -1);
+			}
+			cgltf_write_boolprop_optional(context, "doubleSided", shape->shape.plane.double_sided, 0);
+			cgltf_write_line(context, "}");
+			break;
+        case cgltf_shape_type_sphere:
+			cgltf_write_strprop(context, "type", "sphere");
+			cgltf_write_line(context, "\"sphere\": {");
+			cgltf_write_floatprop(context, "radius", shape->shape.sphere.radius, -1);
+			cgltf_write_line(context, "}");
+			break;
+        case cgltf_shape_type_box:
+			cgltf_write_strprop(context, "type", "box");
+			cgltf_write_line(context, "\"box\": {");
+			if(cgltf_check_floatarray(shape->shape.box.size, 3, 1.0f))
+			{
+				cgltf_write_floatarrayprop(context, "size", shape->shape.box.size, 3);
+			}
+			cgltf_write_line(context, "}");
+			break;
+        case cgltf_shape_type_cylinder:
+			cgltf_write_strprop(context, "type", "cylinder");
+			cgltf_write_line(context, "\"cylinder\": {");
+			cgltf_write_floatprop(context, "height", shape->shape.cylinder.height, 0.5f);
+			cgltf_write_floatprop(context, "radiusBottom", shape->shape.cylinder.radius_bottom, 0.25f);
+			cgltf_write_floatprop(context, "radiusTop", shape->shape.cylinder.radius_top, 0.25f);
+			cgltf_write_line(context, "}");
+			break;
+        case cgltf_shape_type_capsule:
+			cgltf_write_strprop(context, "type", "capsule");
+			cgltf_write_line(context, "\"capsule\": {");
+			cgltf_write_floatprop(context, "height", shape->shape.capsule.height, 0.5f);
+			cgltf_write_floatprop(context, "radiusBottom", shape->shape.capsule.radius_bottom, 0.25f);
+			cgltf_write_floatprop(context, "radiusTop", shape->shape.capsule.radius_top, 0.25f);
+			cgltf_write_line(context, "}");
+			break;
+          break;
+	}
 	cgltf_write_line(context, "}");
 }
 
@@ -1329,6 +1709,12 @@ static void cgltf_write_extensions(cgltf_write_context* context, uint32_t extens
 	if (extension_flags & CGLTF_EXTENSION_FLAG_MATERIALS_DISPERSION) {
 		cgltf_write_stritem(context, "KHR_materials_dispersion");
 	}
+	if (extension_flags & CGLTF_EXTENSION_FLAG_IMPLICIT_SHAPES) {
+		cgltf_write_stritem(context, "KHR_implicit_shapes");
+	}
+	if (extension_flags & CGLTF_EXTENSION_FLAG_PHYSICS_RIGID_BODIES) {
+		cgltf_write_stritem(context, "KHR_physics_rigid_bodies");
+	}
 }
 
 cgltf_size cgltf_write(const cgltf_options* options, char* buffer, cgltf_size size, const cgltf_data* data)
@@ -1485,11 +1871,18 @@ cgltf_size cgltf_write(const cgltf_options* options, char* buffer, cgltf_size si
 		cgltf_write_line(context, "]");
 	}
 
-	if (data->lights_count > 0 || data->variants_count > 0)
+	bool has_KHR_lights_punctual = data->lights_count > 0;
+	bool has_KHR_implicit_shapes = data->shapes_count > 0;
+	bool has_KHR_physics_rigid_bodies = (data->physics_materials_count > 0 || data->physics_collision_filters_count > 0 ||   data->physics_joints_count > 0);
+	bool has_KHR_material_variants = data->variants_count > 0;
+
+	bool has_extensions = has_KHR_lights_punctual ||  has_KHR_implicit_shapes || has_KHR_physics_rigid_bodies || has_KHR_material_variants;
+
+	if (has_extensions)
 	{
 		cgltf_write_line(context, "\"extensions\": {");
 
-		if (data->lights_count > 0)
+		if (has_KHR_lights_punctual)
 		{
 			cgltf_write_line(context, "\"KHR_lights_punctual\": {");
 			cgltf_write_line(context, "\"lights\": [");
@@ -1501,7 +1894,59 @@ cgltf_size cgltf_write(const cgltf_options* options, char* buffer, cgltf_size si
 			cgltf_write_line(context, "}");
 		}
 
-		if (data->variants_count)
+		if (has_KHR_implicit_shapes)
+		{
+			context->extension_flags |= CGLTF_EXTENSION_FLAG_IMPLICIT_SHAPES;
+
+			cgltf_write_line(context, "\"KHR_implicit_shapes\": {");
+			cgltf_write_line(context, "\"shapes\": [");
+			for (cgltf_size i = 0; i < data->shapes_count; ++i)
+			{
+				cgltf_write_shape(context, data->shapes + i);
+			}
+			cgltf_write_line(context, "]");
+			cgltf_write_line(context, "}");
+		}
+
+		if (has_KHR_physics_rigid_bodies)
+		{
+			context->extension_flags |= CGLTF_EXTENSION_FLAG_PHYSICS_RIGID_BODIES;
+
+			cgltf_write_line(context, "\"KHR_physics_rigid_bodies\": {");
+
+			if(data->physics_materials_count > 0)
+			{
+				cgltf_write_line(context, "\"physicsMaterials\": [");
+				for (cgltf_size i = 0; i < data->physics_materials_count; ++i)
+				{
+					cgltf_write_physics_material(context, data->physics_materials + i);
+				}
+				cgltf_write_line(context, "]");
+			}
+			if(data->physics_joints_count > 0)
+			{
+				cgltf_write_line(context, "\"physicsJoints\": [");
+				for (cgltf_size i = 0; i < data->physics_joints_count; ++i)
+				{
+					cgltf_write_physics_joint(context, data->physics_joints + i);
+				}
+				cgltf_write_line(context, "]");
+			}
+			if(data->physics_collision_filters_count > 0)
+			{
+				cgltf_write_line(context, "\"collisionFilters\": [");
+				for (cgltf_size i = 0; i < data->physics_collision_filters_count; ++i)
+				{
+					cgltf_write_physics_collision_filters(context, data->physics_collision_filters + i);
+				}
+				cgltf_write_line(context, "]");
+			}
+
+			cgltf_write_line(context, "}");
+		}
+
+
+		if (has_KHR_material_variants)
 		{
 			cgltf_write_line(context, "\"KHR_materials_variants\": {");
 			cgltf_write_line(context, "\"variants\": [");

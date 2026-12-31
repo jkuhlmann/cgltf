@@ -687,6 +687,177 @@ typedef struct cgltf_light {
 	cgltf_extras extras;
 } cgltf_light;
 
+typedef enum cgltf_shape_type {
+	cgltf_shape_type_plane,
+	cgltf_shape_type_sphere,
+	cgltf_shape_type_box,
+	cgltf_shape_type_cylinder,
+	cgltf_shape_type_capsule
+} cgltf_shape_type;
+
+typedef struct cgltf_shape_plane {
+	cgltf_bool double_sided;
+	cgltf_bool is_finite_x;
+	cgltf_float size_x;
+	cgltf_bool is_finite_y;
+	cgltf_float size_y;
+} cgltf_shape_plane;
+
+typedef struct cgltf_shape_sphere {
+	cgltf_float radius;
+} cgltf_shape_sphere;
+
+typedef struct cgltf_shape_box {
+	cgltf_float size[3];
+} cgltf_shape_box;
+
+typedef struct cgltf_shape_cylinder {
+	cgltf_float height;
+	cgltf_float radius_bottom;
+	cgltf_float radius_top;
+} cgltf_shape_cylinder;
+
+typedef struct cgltf_shape_capsule {
+	cgltf_float height;
+	cgltf_float radius_bottom;
+	cgltf_float radius_top;
+} cgltf_shape_capsule;
+
+typedef struct cgltf_shape {
+	char* name;
+	cgltf_shape_type type;
+	union {
+		cgltf_shape_plane plane;
+		cgltf_shape_sphere sphere;
+		cgltf_shape_box box;
+		cgltf_shape_cylinder cylinder;
+		cgltf_shape_capsule capsule;
+	} shape;
+} cgltf_shape;
+
+typedef struct cgltf_physics_joint_limit {
+	cgltf_bool has_min;
+	cgltf_bool has_max;
+	cgltf_float min;
+	cgltf_float max;
+	cgltf_float stiffness;
+	cgltf_float damping;
+	cgltf_int linear_axes[3];
+	cgltf_size linear_axes_count;
+	cgltf_int angular_axes[3];
+	cgltf_size angular_axes_count;
+} cgltf_physics_joint_limit;
+
+typedef enum cgltf_physics_joint_drive_type {
+	cgltf_physics_joint_drive_type_invalid,
+	cgltf_physics_joint_drive_type_linear,
+	cgltf_physics_joint_drive_type_angular
+} cgltf_physics_joint_drive_type;
+
+typedef enum cgltf_physics_joint_drive_mode {
+	cgltf_physics_joint_drive_mode_invalid,
+	cgltf_physics_joint_drive_mode_force,
+	cgltf_physics_joint_drive_mode_acceleration
+} cgltf_physics_joint_drive_mode;
+
+typedef struct cgltf_physics_joint_drive {
+	cgltf_bool has_position_target;
+	cgltf_bool has_velocity_target;
+	cgltf_bool has_max_force;
+	cgltf_physics_joint_drive_type type;
+	cgltf_physics_joint_drive_mode mode;
+	cgltf_int axis;
+	cgltf_float max_force;
+	cgltf_float position_target;
+	cgltf_float velocity_target;
+	cgltf_float stiffness;
+	cgltf_float damping;
+} cgltf_physics_joint_drive;
+
+typedef struct cgltf_physics_joint {
+	cgltf_physics_joint_limit* limits;
+	cgltf_size limits_count;
+	cgltf_physics_joint_drive* drives;
+	cgltf_size drives_count;
+} cgltf_physics_joint;
+
+typedef struct cgltf_physics_collision_filter {
+	char** collision_systems;
+	cgltf_size collision_systems_count;
+	char** collide_with_systems;
+	cgltf_size collide_with_systems_count;
+	char** not_collide_with_systems;
+	cgltf_size not_collide_with_systems_count;
+} cgltf_physics_collision_filter;
+
+typedef enum cgltf_physics_material_combine_type {
+	cgltf_physics_material_combine_undefined,
+	cgltf_physics_material_combine_average,
+	cgltf_physics_material_combine_minimum,
+	cgltf_physics_material_combine_maximum,
+	cgltf_physics_material_combine_multiply
+} cgltf_physics_material_combine_type;
+
+typedef struct cgltf_physics_material {
+	cgltf_float static_friction;
+	cgltf_float dynamic_friction;
+	cgltf_float restitution;
+	cgltf_physics_material_combine_type friction_combine;
+	cgltf_physics_material_combine_type restitution_combine;
+} cgltf_physics_material;
+
+typedef struct cgltf_physics_node_motion {
+	cgltf_bool has_mass;
+	cgltf_bool has_center_of_mass;
+	cgltf_bool has_inertia_diagonal;
+	cgltf_bool has_inertia_orientation;
+	cgltf_bool is_kinematic;
+	cgltf_float mass;
+	cgltf_float center_of_mass[3];
+	cgltf_float inertia_diagonal[3];
+	cgltf_float inertia_orientation[4];
+	cgltf_float linear_velocity[3];
+	cgltf_float angular_velocity[3];
+	cgltf_float gravity_factor;
+} cgltf_physics_node_motion;
+
+typedef struct cgltf_physics_node_geometry {
+	cgltf_bool convex_hull;
+	cgltf_shape* shape;
+	cgltf_mesh* mesh;
+} cgltf_physics_node_geometry;
+
+typedef struct cgltf_physics_node_joint {
+	cgltf_node* connected_node;
+	cgltf_physics_joint* joint;
+	cgltf_bool enable_collision;
+} cgltf_physics_node_joint;
+
+typedef struct cgltf_physics_node_collider {
+	cgltf_physics_node_geometry geometry;
+	cgltf_physics_material* physics_material;
+	cgltf_physics_collision_filter* collision_filter;
+} cgltf_physics_node_collider;
+
+typedef struct cgltf_physics_node_trigger {
+	cgltf_bool has_geometry;
+	cgltf_physics_node_geometry geometry;
+	cgltf_node** nodes;
+	cgltf_size nodes_count;
+	cgltf_physics_collision_filter* collision_filter;
+} cgltf_physics_node_trigger;
+
+typedef struct cgltf_physics_node {
+	cgltf_bool has_motion;
+	cgltf_bool has_joint;
+	cgltf_bool has_trigger;
+	cgltf_bool has_collider;
+	cgltf_physics_node_motion motion;
+	cgltf_physics_node_joint joint;
+	cgltf_physics_node_trigger trigger;
+	cgltf_physics_node_collider collider;
+} cgltf_physics_node;
+
 struct cgltf_node {
 	char* name;
 	cgltf_node* parent;
@@ -709,6 +880,8 @@ struct cgltf_node {
 	cgltf_extras extras;
 	cgltf_bool has_mesh_gpu_instancing;
 	cgltf_mesh_gpu_instancing mesh_gpu_instancing;
+	cgltf_bool has_physics_node;
+	cgltf_physics_node physics_node;
 	cgltf_size extensions_count;
 	cgltf_extension* extensions;
 };
@@ -767,6 +940,7 @@ typedef struct cgltf_asset {
 	cgltf_extension* extensions;
 } cgltf_asset;
 
+
 typedef struct cgltf_data
 {
 	cgltf_file_type file_type;
@@ -821,6 +995,18 @@ typedef struct cgltf_data
 
 	cgltf_material_variant* variants;
 	cgltf_size variants_count;
+
+	cgltf_shape* shapes;
+	cgltf_size shapes_count;
+
+	cgltf_physics_joint* physics_joints;
+	cgltf_size physics_joints_count;
+
+	cgltf_physics_material* physics_materials;
+	cgltf_size physics_materials_count;
+
+	cgltf_physics_collision_filter* physics_collision_filters;
+	cgltf_size physics_collision_filters_count;
 
 	cgltf_extras extras;
 
@@ -1735,6 +1921,40 @@ cgltf_result cgltf_validate(cgltf_data* data)
 			CGLTF_ASSERT_IF(data->nodes[i].mesh->primitives_count && data->nodes[i].mesh->primitives[0].targets_count != data->nodes[i].weights_count, cgltf_result_invalid_gltf);
 		}
 
+		if (data->nodes[i].has_physics_node)
+		{
+			if (data->nodes[i].physics_node.has_collider)
+			{
+				CGLTF_ASSERT_IF((data->nodes[i].physics_node.collider.geometry.shape == NULL && 
+					data->nodes[i].physics_node.collider.geometry.mesh == NULL), cgltf_result_invalid_gltf);
+			}
+			if (data->nodes[i].physics_node.has_motion)
+			{
+				if (data->nodes[i].physics_node.motion.has_mass)
+				{
+					CGLTF_ASSERT_IF(data->nodes[i].physics_node.motion.mass < 0.0, cgltf_result_invalid_gltf);
+				}
+				if (data->nodes[i].physics_node.motion.has_inertia_diagonal)
+				{
+					CGLTF_ASSERT_IF(data->nodes[i].physics_node.motion.inertia_diagonal[0] < 0.0, cgltf_result_invalid_gltf);
+					CGLTF_ASSERT_IF(data->nodes[i].physics_node.motion.inertia_diagonal[1] < 0.0, cgltf_result_invalid_gltf);
+					CGLTF_ASSERT_IF(data->nodes[i].physics_node.motion.inertia_diagonal[2] < 0.0, cgltf_result_invalid_gltf);
+				}
+			}
+			if (data->nodes[i].physics_node.has_trigger)
+			{
+				if(data->nodes[i].physics_node.trigger.has_geometry)
+				{
+					CGLTF_ASSERT_IF(data->nodes[i].physics_node.trigger.nodes != NULL, cgltf_result_invalid_gltf);
+				}
+				else
+				{
+					CGLTF_ASSERT_IF(data->nodes[i].physics_node.trigger.nodes == NULL, cgltf_result_invalid_gltf);
+					CGLTF_ASSERT_IF(data->nodes[i].physics_node.trigger.collision_filter != NULL, cgltf_result_invalid_gltf);
+				}
+			}
+		}
+
 		if (data->nodes[i].has_mesh_gpu_instancing)
 		{
 			CGLTF_ASSERT_IF(data->nodes[i].mesh == NULL, cgltf_result_invalid_gltf);
@@ -1800,6 +2020,87 @@ cgltf_result cgltf_validate(cgltf_data* data)
 	for (cgltf_size i = 0; i < data->variants_count; ++i)
 	{
 		CGLTF_ASSERT_IF(!data->variants[i].name, cgltf_result_invalid_gltf);
+	}
+
+	for (cgltf_size i = 0; i < data->shapes_count; ++i)
+	{
+		switch(data->shapes[i].type){
+			case cgltf_shape_type_plane:
+				if(data->shapes[i].shape.plane.is_finite_x)
+				{
+					CGLTF_ASSERT_IF(data->shapes[i].shape.plane.is_finite_x <= 0.0f, cgltf_result_invalid_gltf);
+				}
+				if(data->shapes[i].shape.plane.is_finite_y)
+				{
+					CGLTF_ASSERT_IF(data->shapes[i].shape.plane.is_finite_y <= 0.0f, cgltf_result_invalid_gltf);
+				}
+				break;
+			case cgltf_shape_type_sphere:
+				CGLTF_ASSERT_IF(data->shapes[i].shape.sphere.radius <= 0.0f, cgltf_result_invalid_gltf);
+				break;
+			case cgltf_shape_type_box:
+				CGLTF_ASSERT_IF(data->shapes[i].shape.box.size[0] <= 0.0f, cgltf_result_invalid_gltf);
+				CGLTF_ASSERT_IF(data->shapes[i].shape.box.size[1] <= 0.0f, cgltf_result_invalid_gltf);
+				CGLTF_ASSERT_IF(data->shapes[i].shape.box.size[2] <= 0.0f, cgltf_result_invalid_gltf);
+				break;
+			case cgltf_shape_type_cylinder:
+				CGLTF_ASSERT_IF(data->shapes[i].shape.cylinder.height <= 0.0f, cgltf_result_invalid_gltf);
+				CGLTF_ASSERT_IF(data->shapes[i].shape.cylinder.radius_bottom < 0.0f, cgltf_result_invalid_gltf);
+				CGLTF_ASSERT_IF(data->shapes[i].shape.cylinder.radius_top < 0.0f, cgltf_result_invalid_gltf);
+				break;
+			case cgltf_shape_type_capsule:
+				CGLTF_ASSERT_IF(data->shapes[i].shape.capsule.height <= 0.0f, cgltf_result_invalid_gltf);
+				CGLTF_ASSERT_IF(data->shapes[i].shape.capsule.radius_bottom < 0.0f, cgltf_result_invalid_gltf);
+				CGLTF_ASSERT_IF(data->shapes[i].shape.capsule.radius_top < 0.0f, cgltf_result_invalid_gltf);
+				break;
+		}
+	}
+	for (cgltf_size i = 0; i < data->physics_materials_count; ++i)
+	{
+		cgltf_physics_material* material = data->physics_materials + i;
+		CGLTF_ASSERT_IF(material->static_friction < 0.0, cgltf_result_invalid_gltf);
+		CGLTF_ASSERT_IF(material->dynamic_friction < 0.0, cgltf_result_invalid_gltf);
+		CGLTF_ASSERT_IF(material->restitution < 0.0, cgltf_result_invalid_gltf);
+	}
+	for (cgltf_size i = 0; i < data->physics_joints_count; ++i)
+	{
+		cgltf_physics_joint* joint = data->physics_joints + i;
+		for (cgltf_size j = 0; j < joint->limits_count; ++j)
+		{
+			CGLTF_ASSERT_IF((joint->limits[j].linear_axes_count == 0) == (joint->limits[j].angular_axes_count == 0), cgltf_result_invalid_gltf);
+			CGLTF_ASSERT_IF(joint->limits[j].stiffness < 0.0, cgltf_result_invalid_gltf);
+			CGLTF_ASSERT_IF(joint->limits[j].damping < 0.0, cgltf_result_invalid_gltf);
+			if (joint->limits[j].linear_axes_count != 0)
+			{
+				for (cgltf_size k = 0; k < joint->limits[j].linear_axes_count; k++)
+				{
+					CGLTF_ASSERT_IF(joint->limits[j].linear_axes[k] < 0, cgltf_result_invalid_gltf);
+					CGLTF_ASSERT_IF(joint->limits[j].linear_axes[k] > 2, cgltf_result_invalid_gltf);
+				}
+			}
+			if (joint->limits[j].angular_axes_count != 0)
+			{
+				for (cgltf_size k = 0; k < joint->limits[j].angular_axes_count; k++)
+				{
+					CGLTF_ASSERT_IF(joint->limits[j].angular_axes[k] < 0, cgltf_result_invalid_gltf);
+					CGLTF_ASSERT_IF(joint->limits[j].angular_axes[k] > 2, cgltf_result_invalid_gltf);
+				}
+			}
+		}
+		for (cgltf_size j = 0; j < joint->drives_count; ++j)
+		{
+			CGLTF_ASSERT_IF(joint->drives[j].type == 0, cgltf_result_invalid_gltf);
+			CGLTF_ASSERT_IF(joint->drives[j].mode == 0, cgltf_result_invalid_gltf);
+			CGLTF_ASSERT_IF(joint->drives[j].axis < 0, cgltf_result_invalid_gltf);
+			CGLTF_ASSERT_IF(joint->drives[j].axis > 2, cgltf_result_invalid_gltf);
+			if(joint->drives[j].has_max_force)
+			{
+				CGLTF_ASSERT_IF(joint->drives[j].max_force < 0, cgltf_result_invalid_gltf);
+			}
+			CGLTF_ASSERT_IF(joint->drives[j].stiffness < 0, cgltf_result_invalid_gltf);
+			CGLTF_ASSERT_IF(joint->drives[j].damping < 0, cgltf_result_invalid_gltf);
+		}
+
 	}
 
 	return cgltf_result_success;
@@ -2063,6 +2364,11 @@ void cgltf_free(cgltf_data* data)
 			data->memory.free_func(data->memory.user_data, data->nodes[i].mesh_gpu_instancing.attributes);
 		}
 
+		if(data->nodes[i].has_physics_node)
+		{
+			data->memory.free_func(data->memory.user_data, data->nodes[i].physics_node.trigger.nodes);
+		}
+
 		cgltf_free_extensions(data, data->nodes[i].extensions, data->nodes[i].extensions_count);
 		cgltf_free_extras(data, &data->nodes[i].extras);
 	}
@@ -2111,6 +2417,44 @@ void cgltf_free(cgltf_data* data)
 	}
 
 	data->memory.free_func(data->memory.user_data, data->variants);
+
+	for (cgltf_size i = 0; i < data->shapes_count; ++i)
+	{
+		data->memory.free_func(data->memory.user_data, data->shapes[i].name);
+	}
+
+	data->memory.free_func(data->memory.user_data, data->shapes);
+
+	data->memory.free_func(data->memory.user_data, data->physics_materials);
+
+	for (cgltf_size i = 0; i < data->physics_joints_count; ++i)
+	{
+		data->memory.free_func(data->memory.user_data, data->physics_joints[i].drives);
+		data->memory.free_func(data->memory.user_data, data->physics_joints[i].limits);
+	}
+
+	data->memory.free_func(data->memory.user_data, data->physics_joints);
+
+	for (cgltf_size i = 0; i < data->physics_collision_filters_count; ++i)
+	{
+		for (cgltf_size j = 0; j < data->physics_collision_filters[i].collision_systems_count; ++j)
+		{
+			data->memory.free_func(data->memory.user_data, data->physics_collision_filters[i].collision_systems[j]);
+		}
+		for (cgltf_size j = 0; j < data->physics_collision_filters[i].collide_with_systems_count; ++j)
+		{
+			data->memory.free_func(data->memory.user_data, data->physics_collision_filters[i].collide_with_systems[j]);
+		}
+		for (cgltf_size j = 0; j < data->physics_collision_filters[i].not_collide_with_systems_count; ++j)
+		{
+			data->memory.free_func(data->memory.user_data, data->physics_collision_filters[i].not_collide_with_systems[j]);
+		}
+		data->memory.free_func(data->memory.user_data, data->physics_collision_filters[i].collision_systems);
+		data->memory.free_func(data->memory.user_data, data->physics_collision_filters[i].collide_with_systems);
+		data->memory.free_func(data->memory.user_data, data->physics_collision_filters[i].not_collide_with_systems);
+	}
+
+	data->memory.free_func(data->memory.user_data, data->physics_collision_filters);
 
 	cgltf_free_extensions(data, data->data_extensions, data->data_extensions_count);
 	cgltf_free_extras(data, &data->extras);
@@ -2836,6 +3180,25 @@ static void cgltf_fill_float_array(float* out_array, int size, float value)
 	{
 		out_array[j] = value;
 	}
+}
+
+static int cgltf_parse_json_int_array_variable_size(jsmntok_t const* tokens, int i, const uint8_t* json_chunk, int* out_array, cgltf_size* out_size, int max_size)
+{
+	CGLTF_CHECK_TOKTYPE(tokens[i], JSMN_ARRAY);
+	if ((tokens[i].size > max_size))
+	{
+		return CGLTF_ERROR_JSON;
+	}
+	int size = tokens[i].size;
+	++i;
+	for (int j = 0; j < size; ++j)
+	{
+		CGLTF_CHECK_TOKTYPE(tokens[i], JSMN_PRIMITIVE);
+		out_array[j] = cgltf_json_to_int(tokens + i, json_chunk);
+		++i;
+	}
+	*out_size = size;
+	return i;
 }
 
 static int cgltf_parse_json_float_array(jsmntok_t const* tokens, int i, const uint8_t* json_chunk, float* out_array, int size)
@@ -5740,6 +6103,303 @@ static int cgltf_parse_json_lights(cgltf_options* options, jsmntok_t const* toke
 	return i;
 }
 
+static int cgltf_parse_json_physics_node_motion(cgltf_options* options, jsmntok_t const* tokens, int i, const uint8_t* json_chunk, cgltf_physics_node_motion* out_physics_node_motion)
+{
+	(void)options;
+
+	CGLTF_CHECK_TOKTYPE(tokens[i], JSMN_OBJECT);
+
+	int size = tokens[i].size;
+	++i;
+
+	out_physics_node_motion->gravity_factor = 1.0f;
+
+	for (int j = 0; j < size; ++j)
+	{
+		CGLTF_CHECK_KEY(tokens[i]);
+
+		if (cgltf_json_strcmp(tokens + i, json_chunk, "isKinematic") == 0)
+		{
+			++i;
+			out_physics_node_motion->is_kinematic = cgltf_json_to_bool(tokens+i, json_chunk);
+			++i;
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "mass") == 0)
+		{
+			++i;
+			out_physics_node_motion->has_mass = 1;
+			out_physics_node_motion->mass = cgltf_json_to_float(tokens + i, json_chunk);
+			++i;
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "gravityFactor") == 0)
+		{
+			++i;
+			out_physics_node_motion->gravity_factor = cgltf_json_to_float(tokens + i, json_chunk);
+			++i;
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "centerOfMass") == 0)
+		{
+			out_physics_node_motion->has_center_of_mass = 1;
+			i = cgltf_parse_json_float_array(tokens, i + 1, json_chunk, out_physics_node_motion->center_of_mass, 3);
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "inertiaDiagonal") == 0)
+		{
+			out_physics_node_motion->has_inertia_diagonal = 1;
+			i = cgltf_parse_json_float_array(tokens, i + 1, json_chunk, out_physics_node_motion->inertia_diagonal, 3);
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "inertiaOrientation") == 0)
+		{
+			out_physics_node_motion->has_inertia_orientation = 1;
+			i = cgltf_parse_json_float_array(tokens, i + 1, json_chunk, out_physics_node_motion->inertia_orientation, 4);
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "linearVelocity") == 0)
+		{
+			i = cgltf_parse_json_float_array(tokens, i + 1, json_chunk, out_physics_node_motion->linear_velocity, 3);
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "angularVelocity") == 0)
+		{
+			i = cgltf_parse_json_float_array(tokens, i + 1, json_chunk, out_physics_node_motion->angular_velocity, 3);
+		}
+		else
+		{
+			i = cgltf_skip_json(tokens, i+1);
+		}
+
+		if (i < 0)
+		{
+			return i;
+		}
+	}
+
+	return i;
+}
+
+static int cgltf_parse_json_physics_node_geometry(cgltf_options* options, jsmntok_t const* tokens, int i, const uint8_t* json_chunk, cgltf_physics_node_geometry* out_physics_node_geometry)
+{
+	(void)options;
+
+	CGLTF_CHECK_TOKTYPE(tokens[i], JSMN_OBJECT);
+
+	int size = tokens[i].size;
+	++i;
+
+	for (int j = 0; j < size; ++j)
+	{
+		CGLTF_CHECK_KEY(tokens[i]);
+
+		if (cgltf_json_strcmp(tokens + i, json_chunk, "convexHull") == 0)
+		{
+			++i;
+			out_physics_node_geometry->convex_hull = cgltf_json_to_bool(tokens+i, json_chunk);
+			++i;
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "shape") == 0)
+		{
+			++i;
+			out_physics_node_geometry->shape = CGLTF_PTRINDEX(cgltf_shape, cgltf_json_to_int(tokens + i, json_chunk));
+			++i;
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "mesh") == 0)
+		{
+			++i;
+			out_physics_node_geometry->mesh = CGLTF_PTRINDEX(cgltf_mesh, cgltf_json_to_int(tokens + i, json_chunk));
+			++i;
+		}
+		else
+		{
+			i = cgltf_skip_json(tokens, i+1);
+		}
+
+		if (i < 0)
+		{
+			return i;
+		}
+	}
+
+	return i;
+}
+
+static int cgltf_parse_json_physics_node_collider(cgltf_options* options, jsmntok_t const* tokens, int i, const uint8_t* json_chunk, cgltf_physics_node_collider* out_physics_node_collider)
+{
+	CGLTF_CHECK_TOKTYPE(tokens[i], JSMN_OBJECT);
+
+	int size = tokens[i].size;
+	++i;
+
+	for (int j = 0; j < size; ++j)
+	{
+		CGLTF_CHECK_KEY(tokens[i]);
+
+		if (cgltf_json_strcmp(tokens + i, json_chunk, "geometry") == 0)
+		{
+			i = cgltf_parse_json_physics_node_geometry(options, tokens, i + 1, json_chunk, &out_physics_node_collider->geometry);
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "physicsMaterial") == 0)
+		{
+			++i;
+			out_physics_node_collider->physics_material = CGLTF_PTRINDEX(cgltf_physics_material, cgltf_json_to_int(tokens + i, json_chunk));
+			++i;
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "collisionFilter") == 0)
+		{
+			++i;
+			out_physics_node_collider->collision_filter = CGLTF_PTRINDEX(cgltf_physics_collision_filter, cgltf_json_to_int(tokens + i, json_chunk));
+			++i;
+		}
+		else
+		{
+			i = cgltf_skip_json(tokens, i+1);
+		}
+
+		if (i < 0)
+		{
+			return i;
+		}
+	}
+
+	return i;
+}
+
+static int cgltf_parse_json_physics_node_joint(cgltf_options* options, jsmntok_t const* tokens, int i, const uint8_t* json_chunk, cgltf_physics_node_joint* out_physics_node_joint)
+{
+    (void) options;
+
+	CGLTF_CHECK_TOKTYPE(tokens[i], JSMN_OBJECT);
+
+	int size = tokens[i].size;
+	++i;
+
+	for (int j = 0; j < size; ++j)
+	{
+		CGLTF_CHECK_KEY(tokens[i]);
+
+		if (cgltf_json_strcmp(tokens + i, json_chunk, "enableCollision") == 0)
+		{
+			++i;
+			out_physics_node_joint->enable_collision = cgltf_json_to_bool(tokens+i, json_chunk);
+			++i;
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "joint") == 0)
+		{
+			++i;
+			out_physics_node_joint->joint = CGLTF_PTRINDEX(cgltf_physics_joint, cgltf_json_to_int(tokens + i, json_chunk));
+			++i;
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "connectedNode") == 0)
+		{
+			++i;
+			out_physics_node_joint->connected_node = CGLTF_PTRINDEX(cgltf_node, cgltf_json_to_int(tokens + i, json_chunk));
+			++i;
+		}
+		else
+		{
+			i = cgltf_skip_json(tokens, i+1);
+		}
+
+		if (i < 0)
+		{
+			return i;
+		}
+	}
+
+	return i;
+}
+
+static int cgltf_parse_json_physics_node_trigger(cgltf_options* options, jsmntok_t const* tokens, int i, const uint8_t* json_chunk, cgltf_physics_node_trigger* out_physics_node_trigger)
+{
+	CGLTF_CHECK_TOKTYPE(tokens[i], JSMN_OBJECT);
+
+	int size = tokens[i].size;
+	++i;
+
+	for (int j = 0; j < size; ++j)
+	{
+		CGLTF_CHECK_KEY(tokens[i]);
+
+		if (cgltf_json_strcmp(tokens + i, json_chunk, "geometry") == 0)
+		{
+			i = cgltf_parse_json_physics_node_geometry(options, tokens, i + 1, json_chunk, &out_physics_node_trigger->geometry);
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "nodes") == 0)
+		{
+			i = cgltf_parse_json_array(options, tokens, i + 1, json_chunk, sizeof(cgltf_node*), (void**)&out_physics_node_trigger->nodes, &out_physics_node_trigger->nodes_count);
+			if (i < 0)
+			{
+				return i;
+			}
+
+			for (cgltf_size k = 0; k < out_physics_node_trigger->nodes_count; ++k)
+			{
+				out_physics_node_trigger->nodes[k] = CGLTF_PTRINDEX(cgltf_node, cgltf_json_to_int(tokens + i, json_chunk));
+				++i;
+			}
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "collisionFilter") == 0)
+		{
+			++i;
+			out_physics_node_trigger->collision_filter = CGLTF_PTRINDEX(cgltf_physics_collision_filter, cgltf_json_to_int(tokens + i, json_chunk));
+			++i;
+		}
+		else
+		{
+			i = cgltf_skip_json(tokens, i+1);
+		}
+
+		if (i < 0)
+		{
+			return i;
+		}
+	}
+
+	return i;
+}
+
+static int cgltf_parse_json_physics_node(cgltf_options* options, jsmntok_t const* tokens, int i, const uint8_t* json_chunk, cgltf_physics_node* out_physics_node)
+{
+
+	CGLTF_CHECK_TOKTYPE(tokens[i], JSMN_OBJECT);
+
+	int size = tokens[i].size;
+	++i;
+
+	for (int j = 0; j < size; ++j)
+	{
+		CGLTF_CHECK_KEY(tokens[i]);
+
+		if (cgltf_json_strcmp(tokens + i, json_chunk, "motion") == 0)
+		{
+			out_physics_node->has_motion = 1;
+			i = cgltf_parse_json_physics_node_motion(options, tokens, i + 1, json_chunk, &out_physics_node->motion);
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "collider") == 0)
+		{
+			out_physics_node->has_collider = 1;
+			i = cgltf_parse_json_physics_node_collider(options, tokens, i + 1, json_chunk, &out_physics_node->collider);
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "trigger") == 0)
+		{
+			out_physics_node->has_trigger = 1;
+			i = cgltf_parse_json_physics_node_trigger(options, tokens, i + 1, json_chunk, &out_physics_node->trigger);
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "joint") == 0)
+		{
+			out_physics_node->has_joint = 1;
+			i = cgltf_parse_json_physics_node_joint(options, tokens, i + 1, json_chunk, &out_physics_node->joint);
+		}
+		else
+		{
+			i = cgltf_skip_json(tokens, i+1);
+		}
+
+		if (i < 0)
+		{
+			return i;
+		}
+	}
+
+	return i;
+}
+
 static int cgltf_parse_json_node(cgltf_options* options, jsmntok_t const* tokens, int i, const uint8_t* json_chunk, cgltf_node* out_node)
 {
 	CGLTF_CHECK_TOKTYPE(tokens[i], JSMN_OBJECT);
@@ -5888,6 +6548,11 @@ static int cgltf_parse_json_node(cgltf_options* options, jsmntok_t const* tokens
 							return i;
 						}
 					}
+				}
+				else if (cgltf_json_strcmp(tokens+i, json_chunk, "KHR_physics_rigid_bodies") == 0)
+				{
+					out_node->has_physics_node = 1;
+					i = cgltf_parse_json_physics_node(options, tokens, i + 1, json_chunk, &out_node->physics_node);
 				}
 				else if (cgltf_json_strcmp(tokens + i, json_chunk, "EXT_mesh_gpu_instancing") == 0)
 				{
@@ -6252,6 +6917,7 @@ static int cgltf_parse_json_animations(cgltf_options* options, jsmntok_t const* 
 	return i;
 }
 
+
 static int cgltf_parse_json_variant(cgltf_options* options, jsmntok_t const* tokens, int i, const uint8_t* json_chunk, cgltf_material_variant* out_variant)
 {
 	CGLTF_CHECK_TOKTYPE(tokens[i], JSMN_OBJECT);
@@ -6296,6 +6962,664 @@ static int cgltf_parse_json_variants(cgltf_options* options, jsmntok_t const* to
 	for (cgltf_size j = 0; j < out_data->variants_count; ++j)
 	{
 		i = cgltf_parse_json_variant(options, tokens, i, json_chunk, &out_data->variants[j]);
+		if (i < 0)
+		{
+			return i;
+		}
+	}
+	return i;
+}
+
+
+static int cgltf_parse_json_shape(cgltf_options* options, jsmntok_t const* tokens, int i, const uint8_t* json_chunk, cgltf_shape* out_shape)
+{
+	CGLTF_CHECK_TOKTYPE(tokens[i], JSMN_OBJECT);
+
+	int size = tokens[i].size;
+	++i;
+
+	for (int j = 0; j < size; ++j)
+	{
+		CGLTF_CHECK_KEY(tokens[i]);
+
+		if (cgltf_json_strcmp(tokens + i, json_chunk, "name") == 0)
+		{
+			i = cgltf_parse_json_string(options, tokens, i + 1, json_chunk, &out_shape->name);
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "type") == 0)
+		{
+			++i;
+			if (cgltf_json_strcmp(tokens + i, json_chunk, "plane") == 0)
+			{
+				out_shape->type = cgltf_shape_type_plane;
+			}
+			else if (cgltf_json_strcmp(tokens + i, json_chunk, "sphere") == 0)
+			{
+				out_shape->type = cgltf_shape_type_sphere;
+			}
+			else if (cgltf_json_strcmp(tokens + i, json_chunk, "box") == 0)
+			{
+				out_shape->type = cgltf_shape_type_box;
+			}
+			else if (cgltf_json_strcmp(tokens + i, json_chunk, "capsule") == 0)
+			{
+				out_shape->type = cgltf_shape_type_capsule;
+			}
+			else if (cgltf_json_strcmp(tokens + i, json_chunk, "cylinder") == 0)
+			{
+				out_shape->type = cgltf_shape_type_cylinder;
+			}
+			++i;
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "plane") == 0)
+		{
+			++i;
+			CGLTF_CHECK_TOKTYPE(tokens[i], JSMN_OBJECT);
+			int plane_size = tokens[i].size;
+			++i;
+
+			for(int k = 0; k < plane_size; k++)
+			{
+				CGLTF_CHECK_KEY(tokens[i]);
+
+				if (cgltf_json_strcmp(tokens + i, json_chunk, "doubleSided") == 0)
+				{
+					++i;
+					out_shape->shape.plane.double_sided = cgltf_json_to_bool(tokens + i, json_chunk);
+					++i;
+				}
+				else if (cgltf_json_strcmp(tokens + i, json_chunk, "sizeX") == 0)
+				{
+					++i;
+					out_shape->shape.plane.size_x = cgltf_json_to_float(tokens + i, json_chunk);
+					out_shape->shape.plane.is_finite_x = 1;
+					++i;
+				}
+				else if (cgltf_json_strcmp(tokens + i, json_chunk, "sizeY") == 0)
+				{
+					++i;
+					out_shape->shape.plane.size_y = cgltf_json_to_float(tokens + i, json_chunk);
+					out_shape->shape.plane.is_finite_y = 1;
+					++i;
+				}
+				else
+				{
+					i = cgltf_skip_json(tokens, i+1);
+				}
+
+				if (i < 0)
+				{
+					return i;
+				}
+			}
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "sphere") == 0)
+		{
+			++i;
+			CGLTF_CHECK_TOKTYPE(tokens[i], JSMN_OBJECT);
+			int sphere_size = tokens[i].size;
+			++i;
+
+			out_shape->shape.sphere.radius = 0.5f;
+
+			for(int k = 0; k < sphere_size; k++)
+			{
+				CGLTF_CHECK_KEY(tokens[i]);
+
+				if (cgltf_json_strcmp(tokens + i, json_chunk, "radius") == 0)
+				{
+					++i;
+					out_shape->shape.sphere.radius = cgltf_json_to_float(tokens + i, json_chunk);
+					++i;
+				}
+				else
+				{
+					i = cgltf_skip_json(tokens, i+1);
+				}
+
+				if (i < 0)
+				{
+					return i;
+				}
+			}
+
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "box") == 0)
+		{
+			++i;
+			CGLTF_CHECK_TOKTYPE(tokens[i], JSMN_OBJECT);
+			int box_size = tokens[i].size;
+			++i;
+
+			cgltf_fill_float_array(out_shape->shape.box.size, 3, 1.0f);
+
+			for(int k = 0; k < box_size; k++)
+			{
+				CGLTF_CHECK_KEY(tokens[i]);
+
+				if (cgltf_json_strcmp(tokens + i, json_chunk, "size") == 0)
+				{
+					i = cgltf_parse_json_float_array(tokens, i + 1, json_chunk, out_shape->shape.box.size, 3);
+				}
+				else
+				{
+					i = cgltf_skip_json(tokens, i+1);
+				}
+
+				if (i < 0)
+				{
+					return i;
+				}
+			}
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "capsule") == 0)
+		{
+			++i;
+			CGLTF_CHECK_TOKTYPE(tokens[i], JSMN_OBJECT);
+			int capsule_size = tokens[i].size;
+			++i;
+
+			out_shape->shape.capsule.height = 0.5f;
+			out_shape->shape.capsule.radius_bottom = 0.25f;
+			out_shape->shape.capsule.radius_top = 0.25f;
+
+			for(int k = 0; k < capsule_size; k++)
+			{
+				CGLTF_CHECK_KEY(tokens[i]);
+
+				if (cgltf_json_strcmp(tokens + i, json_chunk, "height") == 0)
+				{
+					++i;
+					out_shape->shape.capsule.height = cgltf_json_to_float(tokens + i, json_chunk);
+					++i;
+				}
+				else if (cgltf_json_strcmp(tokens + i, json_chunk, "radiusBottom") == 0)
+				{
+					++i;
+					out_shape->shape.capsule.radius_bottom = cgltf_json_to_float(tokens + i, json_chunk);
+					++i;
+				}
+				else if (cgltf_json_strcmp(tokens + i, json_chunk, "radiusTop") == 0)
+				{
+					++i;
+					out_shape->shape.capsule.radius_top = cgltf_json_to_float(tokens + i, json_chunk);
+					++i;
+				}
+				else
+				{
+					i = cgltf_skip_json(tokens, i+1);
+				}
+
+				if (i < 0)
+				{
+					return i;
+				}
+			}
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "cylinder") == 0)
+		{
+			++i;
+			CGLTF_CHECK_TOKTYPE(tokens[i], JSMN_OBJECT);
+			int cylinder_size = tokens[i].size;
+			++i;
+
+			out_shape->shape.cylinder.height = 0.5f;
+			out_shape->shape.cylinder.radius_bottom = 0.25f;
+			out_shape->shape.cylinder.radius_top = 0.25f;
+
+			for(int k = 0; k < cylinder_size; k++)
+			{
+				CGLTF_CHECK_KEY(tokens[i]);
+
+				if (cgltf_json_strcmp(tokens + i, json_chunk, "height") == 0)
+				{
+					++i;
+					out_shape->shape.cylinder.height = cgltf_json_to_float(tokens + i, json_chunk);
+					++i;
+				}
+				else if (cgltf_json_strcmp(tokens + i, json_chunk, "radiusBottom") == 0)
+				{
+					++i;
+					out_shape->shape.cylinder.radius_bottom = cgltf_json_to_float(tokens + i, json_chunk);
+					++i;
+				}
+				else if (cgltf_json_strcmp(tokens + i, json_chunk, "radiusTop") == 0)
+				{
+					++i;
+					out_shape->shape.cylinder.radius_top = cgltf_json_to_float(tokens + i, json_chunk);
+					++i;
+				}
+				else
+				{
+					i = cgltf_skip_json(tokens, i+1);
+				}
+
+				if (i < 0)
+				{
+					return i;
+				}
+			}
+		}
+		else
+		{
+			i = cgltf_skip_json(tokens, i+1);
+		}
+
+		if (i < 0)
+		{
+			return i;
+		}
+	}
+
+	return i;
+}
+
+
+static int cgltf_parse_json_physics_collision_filter(cgltf_options* options, jsmntok_t const* tokens, int i, const uint8_t* json_chunk, cgltf_physics_collision_filter* out_physics_collision_filter)
+{
+	CGLTF_CHECK_TOKTYPE(tokens[i], JSMN_OBJECT);
+
+	int size = tokens[i].size;
+	++i;
+
+	for (int j = 0; j < size; ++j)
+	{
+		CGLTF_CHECK_KEY(tokens[i]);
+
+		if (cgltf_json_strcmp(tokens + i, json_chunk, "collisionSystems") == 0)
+		{
+			i = cgltf_parse_json_string_array(options, tokens, i + 1, json_chunk, &out_physics_collision_filter->collision_systems, &out_physics_collision_filter->collision_systems_count);
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "collideWithSystems") == 0)
+		{
+			i = cgltf_parse_json_string_array(options, tokens, i + 1, json_chunk, &out_physics_collision_filter->collide_with_systems, &out_physics_collision_filter->collide_with_systems_count);
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "notCollideWithSystems") == 0)
+		{
+			i = cgltf_parse_json_string_array(options, tokens, i + 1, json_chunk, &out_physics_collision_filter->not_collide_with_systems, &out_physics_collision_filter->not_collide_with_systems_count);
+		}
+		else
+		{
+			i = cgltf_skip_json(tokens, i+1);
+		}
+
+		if (i < 0)
+		{
+			return i;
+		}
+	}
+
+	return i;
+}
+
+static int cgltf_parse_json_physics_joint_drive(cgltf_options* options, jsmntok_t const* tokens, int i, const uint8_t* json_chunk, cgltf_physics_joint_drive* out_physics_joint_drive)
+{
+	(void) options;
+
+	CGLTF_CHECK_TOKTYPE(tokens[i], JSMN_OBJECT);
+
+	int size = tokens[i].size;
+	++i;
+
+	for (int j = 0; j < size; ++j)
+	{
+		CGLTF_CHECK_KEY(tokens[i]);
+
+		if (cgltf_json_strcmp(tokens + i, json_chunk, "type") == 0)
+		{
+			++i;
+			if (cgltf_json_strcmp(tokens + i, json_chunk, "linear") == 0)
+			{
+				out_physics_joint_drive->type = cgltf_physics_joint_drive_type_linear;
+			}
+			else if (cgltf_json_strcmp(tokens + i, json_chunk, "angular") == 0)
+			{
+				out_physics_joint_drive->type = cgltf_physics_joint_drive_type_angular;
+			}
+			++i;
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "mode") == 0)
+		{
+			++i;
+			if (cgltf_json_strcmp(tokens + i, json_chunk, "force") == 0)
+			{
+				out_physics_joint_drive->mode = cgltf_physics_joint_drive_mode_force;
+			}
+			else if (cgltf_json_strcmp(tokens + i, json_chunk, "acceleration") == 0)
+			{
+				out_physics_joint_drive->mode = cgltf_physics_joint_drive_mode_acceleration;
+			}
+			++i;
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "axis") == 0)
+		{
+			++i;
+			out_physics_joint_drive->axis = cgltf_json_to_int(tokens + i, json_chunk);
+			++i;
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "maxForce") == 0)
+		{
+			++i;
+			out_physics_joint_drive->has_max_force = 1;
+			out_physics_joint_drive->max_force = cgltf_json_to_float(tokens + i, json_chunk);
+			++i;
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "positionTarget") == 0)
+		{
+			++i;
+			out_physics_joint_drive->has_position_target = 1;
+			out_physics_joint_drive->position_target = cgltf_json_to_float(tokens + i, json_chunk);
+			++i;
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "velocityTarget") == 0)
+		{
+			++i;
+			out_physics_joint_drive->has_velocity_target = 1;
+			out_physics_joint_drive->velocity_target = cgltf_json_to_float(tokens + i, json_chunk);
+			++i;
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "stiffness") == 0)
+		{
+			++i;
+			out_physics_joint_drive->stiffness = cgltf_json_to_float(tokens + i, json_chunk);
+			++i;
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "damping") == 0)
+		{
+			++i;
+			out_physics_joint_drive->damping = cgltf_json_to_float(tokens + i, json_chunk);
+			++i;
+		}
+		else
+		{
+			i = cgltf_skip_json(tokens, i+1);
+		}
+
+		if (i < 0)
+		{
+			return i;
+		}
+	}
+
+	return i;
+}
+
+static int cgltf_parse_json_physics_joint_limit(cgltf_options* options, jsmntok_t const* tokens, int i, const uint8_t* json_chunk, cgltf_physics_joint_limit* out_physics_joint_limit)
+{
+	(void) options;
+
+	CGLTF_CHECK_TOKTYPE(tokens[i], JSMN_OBJECT);
+
+	int size = tokens[i].size;
+	++i;
+
+	for (int j = 0; j < size; ++j)
+	{
+		CGLTF_CHECK_KEY(tokens[i]);
+
+		if (cgltf_json_strcmp(tokens + i, json_chunk, "min") == 0)
+		{
+			++i;
+			out_physics_joint_limit->has_min = 1;
+			out_physics_joint_limit->min = cgltf_json_to_float(tokens + i, json_chunk);
+			++i;
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "max") == 0)
+		{
+			++i;
+			out_physics_joint_limit->has_max = 1;
+			out_physics_joint_limit->max = cgltf_json_to_float(tokens + i, json_chunk);
+			++i;
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "damping") == 0)
+		{
+			++i;
+			out_physics_joint_limit->damping = cgltf_json_to_float(tokens + i, json_chunk);
+			++i;
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "linearAxes") == 0)
+		{
+			i = cgltf_parse_json_int_array_variable_size(tokens, i + 1, json_chunk, out_physics_joint_limit->linear_axes, &out_physics_joint_limit->linear_axes_count, 3);
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "angularAxes") == 0)
+		{
+			i = cgltf_parse_json_int_array_variable_size(tokens, i + 1, json_chunk, out_physics_joint_limit->angular_axes, &out_physics_joint_limit->angular_axes_count, 3);
+		}
+		else
+		{
+			i = cgltf_skip_json(tokens, i+1);
+		}
+
+		if (i < 0)
+		{
+			return i;
+		}
+	}
+
+	return i;
+}
+
+static int cgltf_parse_json_physics_joint(cgltf_options* options, jsmntok_t const* tokens, int i, const uint8_t* json_chunk, cgltf_physics_joint* out_physics_joint)
+{
+	CGLTF_CHECK_TOKTYPE(tokens[i], JSMN_OBJECT);
+
+	int size = tokens[i].size;
+	++i;
+
+	for (int j = 0; j < size; ++j)
+	{
+		CGLTF_CHECK_KEY(tokens[i]);
+
+		if (cgltf_json_strcmp(tokens + i, json_chunk, "limits") == 0)
+		{
+			i = cgltf_parse_json_array(options, tokens, i + 1, json_chunk, sizeof(cgltf_physics_joint_limit), (void**)&out_physics_joint->limits, &out_physics_joint->limits_count);
+			if (i < 0)
+			{
+				return i;
+			}
+
+			for (cgltf_size k = 0; k < out_physics_joint->limits_count; ++k)
+			{
+				i = cgltf_parse_json_physics_joint_limit(options, tokens, i, json_chunk, &out_physics_joint->limits[k]);
+				if (i < 0)
+				{
+					return i;
+				}
+			}
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "drives") == 0)
+		{
+			i = cgltf_parse_json_array(options, tokens, i + 1, json_chunk, sizeof(cgltf_physics_joint_drive), (void**)&out_physics_joint->drives, &out_physics_joint->drives_count);
+			if (i < 0)
+			{
+				return i;
+			}
+
+			for (cgltf_size k = 0; k < out_physics_joint->drives_count; ++k)
+			{
+				i = cgltf_parse_json_physics_joint_drive(options, tokens, i, json_chunk, &out_physics_joint->drives[k]);
+				if (i < 0)
+				{
+					return i;
+				}
+			}
+		}
+		else
+		{
+			i = cgltf_skip_json(tokens, i+1);
+		}
+
+		if (i < 0)
+		{
+			return i;
+		}
+	}
+
+	return i;
+
+}
+
+
+static int cgltf_parse_json_physics_material(cgltf_options* options, jsmntok_t const* tokens, int i, const uint8_t* json_chunk, cgltf_physics_material* out_physics_material)
+{
+	(void) options;
+
+	CGLTF_CHECK_TOKTYPE(tokens[i], JSMN_OBJECT);
+
+	int size = tokens[i].size;
+	++i;
+
+	out_physics_material->dynamic_friction = 0.6f;
+	out_physics_material->static_friction = 0.6f;
+
+	for (int j = 0; j < size; ++j)
+	{
+		CGLTF_CHECK_KEY(tokens[i]);
+
+		if (cgltf_json_strcmp(tokens + i, json_chunk, "staticFriction") == 0)
+		{
+			++i;
+			out_physics_material->static_friction = cgltf_json_to_float(tokens + i, json_chunk);
+			++i;
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "dynamicFriction") == 0)
+		{
+			++i;
+			out_physics_material->dynamic_friction = cgltf_json_to_float(tokens + i, json_chunk);
+			++i;
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "restitution") == 0)
+		{
+			++i;
+			out_physics_material->restitution = cgltf_json_to_float(tokens + i, json_chunk);
+			++i;
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "restitutionCombine") == 0)
+		{
+			++i;
+			if (cgltf_json_strcmp(tokens + i, json_chunk, "average") == 0)
+			{
+				out_physics_material->restitution_combine = cgltf_physics_material_combine_average;
+			}
+			else if (cgltf_json_strcmp(tokens + i, json_chunk, "minimum") == 0)
+			{
+				out_physics_material->restitution_combine = cgltf_physics_material_combine_minimum;
+			}
+			else if (cgltf_json_strcmp(tokens + i, json_chunk, "maximum") == 0)
+			{
+				out_physics_material->restitution_combine = cgltf_physics_material_combine_maximum;
+			}
+			else if (cgltf_json_strcmp(tokens + i, json_chunk, "multiply") == 0)
+			{
+				out_physics_material->restitution_combine = cgltf_physics_material_combine_multiply;
+			}
+			++i;
+		}
+		else if (cgltf_json_strcmp(tokens + i, json_chunk, "frictionCombine") == 0)
+		{
+			++i;
+			if (cgltf_json_strcmp(tokens + i, json_chunk, "average") == 0)
+			{
+				out_physics_material->friction_combine = cgltf_physics_material_combine_average;
+			}
+			else if (cgltf_json_strcmp(tokens + i, json_chunk, "minimum") == 0)
+			{
+				out_physics_material->friction_combine = cgltf_physics_material_combine_minimum;
+			}
+			else if (cgltf_json_strcmp(tokens + i, json_chunk, "maximum") == 0)
+			{
+				out_physics_material->friction_combine = cgltf_physics_material_combine_maximum;
+			}
+			else if (cgltf_json_strcmp(tokens + i, json_chunk, "multiply") == 0)
+			{
+				out_physics_material->friction_combine = cgltf_physics_material_combine_multiply;
+			}
+			++i;
+		}
+		else
+		{
+			i = cgltf_skip_json(tokens, i+1);
+		}
+
+		if (i < 0)
+		{
+			return i;
+		}
+	}
+	
+	return i;
+}
+
+
+static int cgltf_parse_json_physics_collision_filters(cgltf_options* options, jsmntok_t const* tokens, int i, const uint8_t* json_chunk, cgltf_data* out_data)
+{
+	i = cgltf_parse_json_array(options, tokens, i, json_chunk, sizeof(cgltf_physics_collision_filter), (void**)&out_data->physics_collision_filters, &out_data->physics_collision_filters_count);
+	if (i < 0)
+	{
+		return i;
+	}
+
+	for (cgltf_size j = 0; j < out_data->physics_collision_filters_count; ++j)
+	{
+		i = cgltf_parse_json_physics_collision_filter(options, tokens, i, json_chunk, &out_data->physics_collision_filters[j]);
+		if (i < 0)
+		{
+			return i;
+		}
+	}
+	return i;
+}
+
+
+static int cgltf_parse_json_physics_joints(cgltf_options* options, jsmntok_t const* tokens, int i, const uint8_t* json_chunk, cgltf_data* out_data)
+{
+	i = cgltf_parse_json_array(options, tokens, i, json_chunk, sizeof(cgltf_physics_joint), (void**)&out_data->physics_joints, &out_data->physics_joints_count);
+	if (i < 0)
+	{
+		return i;
+	}
+
+	for (cgltf_size j = 0; j < out_data->physics_joints_count; ++j)
+	{
+		i = cgltf_parse_json_physics_joint(options, tokens, i, json_chunk, &out_data->physics_joints[j]);
+		if (i < 0)
+		{
+			return i;
+		}
+	}
+	return i;
+}
+
+static int cgltf_parse_json_physics_materials(cgltf_options* options, jsmntok_t const* tokens, int i, const uint8_t* json_chunk, cgltf_data* out_data)
+{
+	i = cgltf_parse_json_array(options, tokens, i, json_chunk, sizeof(cgltf_physics_material), (void**)&out_data->physics_materials, &out_data->physics_materials_count);
+	if (i < 0)
+	{
+		return i;
+	}
+
+	for (cgltf_size j = 0; j < out_data->physics_materials_count; ++j)
+	{
+		i = cgltf_parse_json_physics_material(options, tokens, i, json_chunk, &out_data->physics_materials[j]);
+		if (i < 0)
+		{
+			return i;
+		}
+	}
+	return i;
+}
+
+static int cgltf_parse_json_shapes(cgltf_options* options, jsmntok_t const* tokens, int i, const uint8_t* json_chunk, cgltf_data* out_data)
+{
+	i = cgltf_parse_json_array(options, tokens, i, json_chunk, sizeof(cgltf_shape), (void**)&out_data->shapes, &out_data->shapes_count);
+	if (i < 0)
+	{
+		return i;
+	}
+
+	for (cgltf_size j = 0; j < out_data->shapes_count; ++j)
+	{
+		i = cgltf_parse_json_shape(options, tokens, i, json_chunk, &out_data->shapes[j]);
 		if (i < 0)
 		{
 			return i;
@@ -6572,6 +7896,70 @@ static int cgltf_parse_json_root(cgltf_options* options, jsmntok_t const* tokens
 						}
 					}
 				}
+				else if (cgltf_json_strcmp(tokens+i, json_chunk, "KHR_implicit_shapes") == 0)
+				{
+					++i;
+
+					CGLTF_CHECK_TOKTYPE(tokens[i], JSMN_OBJECT);
+
+					int data_size = tokens[i].size;
+					++i;
+
+					for(int m = 0; m < data_size; ++m)
+					{
+						CGLTF_CHECK_KEY(tokens[i]);
+
+						if (cgltf_json_strcmp(tokens + i, json_chunk, "shapes") == 0)
+						{
+							i = cgltf_parse_json_shapes(options, tokens, i + 1, json_chunk, out_data);
+						}
+						else
+						{
+							i = cgltf_skip_json(tokens, i + 1);
+						}
+
+						if (i < 0)
+						{
+							return i;
+						}
+					}
+				}
+				else if (cgltf_json_strcmp(tokens+i, json_chunk, "KHR_physics_rigid_bodies") == 0)
+				{
+					++i;
+
+					CGLTF_CHECK_TOKTYPE(tokens[i], JSMN_OBJECT);
+
+					int data_size = tokens[i].size;
+					++i;
+
+					for(int m = 0; m < data_size; ++m)
+					{
+						CGLTF_CHECK_KEY(tokens[i]);
+
+						if (cgltf_json_strcmp(tokens + i, json_chunk, "physicsMaterials") == 0)
+						{
+							i = cgltf_parse_json_physics_materials(options, tokens, i + 1, json_chunk, out_data);
+						}
+						else if (cgltf_json_strcmp(tokens + i, json_chunk, "collisionFilters") == 0)
+						{
+							i = cgltf_parse_json_physics_collision_filters(options, tokens, i + 1, json_chunk, out_data);
+						}
+						else if (cgltf_json_strcmp(tokens + i, json_chunk, "physicsJoints") == 0)
+						{
+							i = cgltf_parse_json_physics_joints(options, tokens, i + 1, json_chunk, out_data);
+						}
+						else
+						{
+							i = cgltf_skip_json(tokens, i + 1);
+						}
+
+						if (i < 0)
+						{
+							return i;
+						}
+					}
+				}
 				else
 				{
 					i = cgltf_parse_json_unprocessed_extension(options, tokens, i, json_chunk, &(out_data->data_extensions[out_data->data_extensions_count++]));
@@ -6830,6 +8218,51 @@ static int cgltf_fixup_pointers(cgltf_data* data)
 		CGLTF_PTRFIXUP(data->nodes[i].skin, data->skins, data->skins_count);
 		CGLTF_PTRFIXUP(data->nodes[i].camera, data->cameras, data->cameras_count);
 		CGLTF_PTRFIXUP(data->nodes[i].light, data->lights, data->lights_count);
+
+		if(data->nodes[i].has_physics_node)
+		{
+			if(data->nodes[i].physics_node.has_collider)
+			{
+				CGLTF_PTRFIXUP(data->nodes[i].physics_node.collider.physics_material, data->physics_materials, data->physics_materials_count);
+				CGLTF_PTRFIXUP(data->nodes[i].physics_node.collider.collision_filter, data->physics_collision_filters, data->physics_collision_filters_count);
+				if (data->nodes[i].physics_node.collider.geometry.mesh != NULL)
+				{
+					CGLTF_PTRFIXUP(data->nodes[i].physics_node.collider.geometry.mesh, data->meshes, data->meshes_count);
+				}
+				if (data->nodes[i].physics_node.collider.geometry.shape != NULL)
+				{
+					CGLTF_PTRFIXUP(data->nodes[i].physics_node.collider.geometry.shape, data->shapes, data->shapes_count);
+				}
+			}
+
+			if(data->nodes[i].physics_node.has_joint)
+			{
+				CGLTF_PTRFIXUP_REQ(data->nodes[i].physics_node.joint.connected_node, data->nodes, data->nodes_count);
+				CGLTF_PTRFIXUP_REQ(data->nodes[i].physics_node.joint.joint, data->physics_joints, data->physics_joints_count);
+			}
+
+			if(data->nodes[i].physics_node.has_trigger)
+			{
+				CGLTF_PTRFIXUP(data->nodes[i].physics_node.trigger.collision_filter, data->physics_collision_filters, data->physics_collision_filters_count);
+
+				if(data->nodes[i].physics_node.trigger.has_geometry)
+				{
+					if (data->nodes[i].physics_node.trigger.geometry.mesh != NULL)
+					{
+						CGLTF_PTRFIXUP(data->nodes[i].physics_node.trigger.geometry.mesh, data->meshes, data->meshes_count);
+					}
+					if (data->nodes[i].physics_node.trigger.geometry.shape != NULL)
+					{
+						CGLTF_PTRFIXUP(data->nodes[i].physics_node.trigger.geometry.shape, data->shapes, data->shapes_count);
+					}
+				}
+				for(cgltf_size j = 0; j < data->nodes[i].physics_node.trigger.nodes_count; j++)
+				{
+					CGLTF_PTRFIXUP(data->nodes[i].physics_node.trigger.nodes[j], data->nodes, data->nodes_count);
+				}
+			}
+
+		}
 
 		if (data->nodes[i].has_mesh_gpu_instancing)
 		{
