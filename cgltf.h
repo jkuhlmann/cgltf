@@ -1596,6 +1596,14 @@ static cgltf_size cgltf_calc_index_bound(cgltf_buffer_view* buffer_view, cgltf_s
 
 cgltf_result cgltf_validate(cgltf_data* data)
 {
+	/* the accessor and mesh checks below read index data through buffer views */
+	for (cgltf_size i = 0; i < data->buffer_views_count; ++i)
+	{
+		cgltf_size req_size = data->buffer_views[i].offset + data->buffer_views[i].size;
+
+		CGLTF_ASSERT_IF(data->buffer_views[i].buffer && data->buffer_views[i].buffer->size < req_size, cgltf_result_data_too_short);
+	}
+
 	for (cgltf_size i = 0; i < data->accessors_count; ++i)
 	{
 		cgltf_accessor* accessor = &data->accessors[i];
@@ -1638,10 +1646,6 @@ cgltf_result cgltf_validate(cgltf_data* data)
 
 	for (cgltf_size i = 0; i < data->buffer_views_count; ++i)
 	{
-		cgltf_size req_size = data->buffer_views[i].offset + data->buffer_views[i].size;
-
-		CGLTF_ASSERT_IF(data->buffer_views[i].buffer && data->buffer_views[i].buffer->size < req_size, cgltf_result_data_too_short);
-
 		if (data->buffer_views[i].has_meshopt_compression)
 		{
 			cgltf_meshopt_compression* mc = &data->buffer_views[i].meshopt_compression;
